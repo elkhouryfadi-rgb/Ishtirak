@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0F172A">
+    <link rel="manifest" href="/reader.webmanifest">
     <title>Ishtirak | Mobile Reader</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
