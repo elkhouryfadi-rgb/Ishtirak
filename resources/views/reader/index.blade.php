@@ -294,6 +294,173 @@
             padding: 2px 4px 13px;
         }
 
+        /* Pending sync review: readonly queue backed by existing IndexedDB. */
+        .queue-open {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--white);
+            padding: 17px 18px;
+            color: var(--navy);
+            text-align: left;
+            margin: 0 0 14px;
+        }
+
+        .queue-open-copy {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .queue-open-title {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .queue-open-detail {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .queue-count {
+            min-width: 35px;
+            height: 35px;
+            border-radius: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--warning-bg);
+            color: var(--warning);
+            font-family: "Space Grotesk", sans-serif;
+            font-weight: 700;
+        }
+
+        .queue-intro {
+            margin: 10px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .queue-stats {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 17px;
+        }
+
+        .queue-stat {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px;
+            background: var(--background);
+        }
+
+        .queue-stat-number {
+            display: block;
+            font-family: "Space Grotesk", sans-serif;
+            font-weight: 700;
+            font-size: 24px;
+            margin-top: 4px;
+        }
+
+        .queue-filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin: 19px 0 13px;
+        }
+
+        .queue-filter {
+            min-height: 43px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--white);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .queue-filter[aria-pressed="true"] {
+            background: var(--navy);
+            color: var(--white);
+            border-color: var(--navy);
+        }
+
+        .queue-item-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .queue-item-heading .subscriber-name {
+            margin-bottom: 5px;
+        }
+
+        .badge-attention {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        .queue-measures {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+            margin-top: 16px;
+            padding: 14px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .queue-measure-label {
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .queue-measure-value {
+            margin-top: 5px;
+            font-size: 15px;
+            font-family: "Space Grotesk", sans-serif;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .queue-recorded {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 13px;
+        }
+
+        .queue-note {
+            font-size: 12px;
+            line-height: 1.6;
+            border-radius: 12px;
+            padding: 12px;
+            background: var(--danger-bg);
+            color: var(--danger);
+            margin-top: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .queue-edit {
+            margin-top: 15px;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--white);
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
         .back-button {
             background: transparent;
             border: none;
@@ -479,6 +646,17 @@
                 </button>
             </div>
 
+            <button id="open-pending-button" class="queue-open" type="button">
+                <span class="queue-open-copy">
+                    <span class="queue-open-title" style="display:block">Pending sync</span>
+                    <span class="queue-open-detail" style="display:block">
+                        Review readings saved on this device
+                    </span>
+                </span>
+                <span class="queue-count" id="dashboard-pending-count">0</span>
+                <span aria-hidden="true">→</span>
+            </button>
+
             <div class="section-heading">
                 <h2>My subscribers</h2>
                 <span class="label" id="subscriber-count">
@@ -499,6 +677,56 @@
             <p class="hint">
                 Demo mode · Sample subscribers only<br>
                 Readings are stored on this device, not sent to the server.
+            </p>
+        </section>
+
+        <section id="pending-screen" class="hidden">
+
+            <button class="back-button" id="pending-back-button" type="button">
+                ← Back to dashboard
+            </button>
+
+            <div class="card">
+                <div class="flex-between">
+                    <h2 style="margin:0; font-size:21px">Pending readings</h2>
+                    <span class="badge badge-pending" id="queue-total-badge">
+                        0 to send
+                    </span>
+                </div>
+                <p class="queue-intro">
+                    Review everything saved on this device before it is sent.
+                    These readings have <strong>not</strong> reached the server.
+                </p>
+                <div class="queue-stats">
+                    <div class="queue-stat">
+                        <div class="label">Waiting to sync</div>
+                        <span id="queue-count" class="queue-stat-number">0</span>
+                    </div>
+                    <div class="queue-stat">
+                        <div class="label">Needs attention</div>
+                        <span id="queue-attention-count" class="queue-stat-number">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="queue-filters" role="group" aria-label="Pending readings filter">
+                <button id="queue-filter-all" class="queue-filter"
+                        type="button" aria-pressed="true">All pending</button>
+                <button id="queue-filter-flagged" class="queue-filter"
+                        type="button" aria-pressed="false">Needs attention</button>
+            </div>
+
+            <div id="pending-list" aria-live="polite"></div>
+
+            <div class="message message-warning" role="note">
+                <strong>Sync is not connected yet.</strong>
+                Your readings will stay on this device. We will connect a secure
+                Laravel API in a later development step. Nothing is sent automatically.
+            </div>
+
+            <p class="hint">
+                Demo mode · Sample subscribers only. No production data or
+                synchronization is used in this screen.
             </p>
         </section>
 
@@ -644,6 +872,8 @@
     let database = null;
     let savedReadings = new Map();
     let selectedSubscriber = null;
+    let readingReturnScreen = "dashboard";
+    let queueFilter = "all";
 
     function element(id) {
         return document.getElementById(id);
@@ -742,6 +972,13 @@
         return savedReadings.get(readingKey(subscriberId));
     }
 
+    function pendingEntries() {
+        // Use the same IndexedDB records as the reading form; no second store.
+        return subscribers
+            .map(subscriber => ({ subscriber, reading: getReading(subscriber.id) }))
+            .filter(entry => entry.reading && entry.reading.sync_status === "pending");
+    }
+
     // ---------------------------------------------------------
     // CONNECTION & PROGRESS
     // ---------------------------------------------------------
@@ -796,6 +1033,12 @@
             remaining === 0
                 ? "Review readings"
                 : "Record a reading";
+
+        const queued = pendingEntries().length;
+        element("dashboard-pending-count").textContent = String(queued);
+        element("open-pending-button").setAttribute(
+            "aria-label", `Review ${queued} pending readings`
+        );
     }
 
     // ---------------------------------------------------------
@@ -867,6 +1110,117 @@
     }
 
     // ---------------------------------------------------------
+    // PENDING SYNC: REVIEW ONLY (NO SERVER REQUESTS)
+    // ---------------------------------------------------------
+
+    function appendText(parent, className, value, tag = "div") {
+        const item = document.createElement(tag);
+        item.className = className;
+        item.textContent = value;
+        parent.append(item);
+        return item;
+    }
+
+    function makeQueueCard({ subscriber, reading }) {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const top = document.createElement("div");
+        top.className = "queue-item-heading";
+        const identity = document.createElement("div");
+        appendText(identity, "subscriber-name", subscriber.name);
+        appendText(identity, "subscriber-location",
+            `${subscriber.building} · Meter ${subscriber.meter}`);
+        top.append(identity);
+        appendText(top,
+            reading.is_flagged ? "badge badge-attention" : "badge badge-pending",
+            reading.is_flagged ? "Needs attention" : "Pending sync", "span");
+        card.append(top);
+
+        const measures = document.createElement("div");
+        measures.className = "queue-measures";
+        const values = [
+            ["Previous", `${formatValue(reading.previous_value)} kWh`],
+            ["Current", `${formatValue(reading.current_value)} kWh`],
+            ["Used", `${formatValue(reading.consumption_kwh)} kWh`]
+        ];
+        values.forEach(([label, value]) => {
+            const column = document.createElement("div");
+            appendText(column, "queue-measure-label", label);
+            appendText(column, "queue-measure-value", value);
+            measures.append(column);
+        });
+        card.append(measures);
+
+        const date = new Date(reading.recorded_at);
+        if (!Number.isNaN(date.getTime())) {
+            const displayTime = new Intl.DateTimeFormat(undefined, {
+                month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+            }).format(date);
+            appendText(card, "queue-recorded", `Saved locally · ${displayTime}`);
+        }
+
+        if (reading.is_flagged) {
+            appendText(card, "queue-note",
+                `Lower than previous reading · Note: ${reading.note || "Explanation missing"}`);
+        }
+
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "queue-edit";
+        edit.textContent = "Review or edit local reading →";
+        edit.addEventListener("click", () => openReading(subscriber, "pending"));
+        card.append(edit);
+        return card;
+    }
+
+    function renderPending() {
+        const entries = pendingEntries();
+        const flagged = entries.filter(entry => entry.reading.is_flagged);
+
+        element("queue-count").textContent = String(entries.length);
+        element("queue-attention-count").textContent = String(flagged.length);
+        element("queue-total-badge").textContent = `${entries.length} to send`;
+
+        element("queue-filter-all").setAttribute(
+            "aria-pressed", String(queueFilter === "all")
+        );
+        element("queue-filter-flagged").setAttribute(
+            "aria-pressed", String(queueFilter === "flagged")
+        );
+
+        const list = element("pending-list");
+        list.replaceChildren();
+        const shown = queueFilter === "flagged" ? flagged : entries;
+
+        if (!shown.length) {
+            const empty = document.createElement("div");
+            empty.className = "card empty";
+            empty.textContent = entries.length === 0
+                ? "No pending readings yet. Record a reading to see it here."
+                : "No pending readings need attention.";
+            list.append(empty);
+            return;
+        }
+
+        shown.forEach(entry => list.append(makeQueueCard(entry)));
+    }
+
+    function openPending() {
+        selectedSubscriber = null;
+        hide("dashboard-screen");
+        hide("reading-screen");
+        hide("success-message");
+        show("pending-screen");
+
+        element("page-title").textContent = "Ready to sync?";
+        element("header-description").textContent =
+            "Review your saved readings before sending them.";
+        renderPending();
+        window.scrollTo(0, 0);
+    }
+
+    // ---------------------------------------------------------
     // SCREEN NAVIGATION
     // ---------------------------------------------------------
 
@@ -875,6 +1229,7 @@
 
         show("dashboard-screen");
         hide("reading-screen");
+        hide("pending-screen");
 
         element("page-title").textContent =
             "Ready for your round?";
@@ -889,10 +1244,12 @@
         window.scrollTo(0, 0);
     }
 
-    function openReading(subscriber) {
+    function openReading(subscriber, returnScreen = "dashboard") {
         selectedSubscriber = subscriber;
+        readingReturnScreen = returnScreen;
 
         hide("dashboard-screen");
+        hide("pending-screen");
         hide("success-message");
         show("reading-screen");
 
@@ -1042,7 +1399,11 @@
 
             savedReadings.set(reading.id, reading);
 
-            openDashboard();
+            if (readingReturnScreen === "pending") {
+                openPending();
+            } else {
+                openDashboard();
+            }
 
             element("success-message").textContent =
                 "Reading saved on this device. It has not been sent to the server.";
@@ -1144,15 +1505,35 @@
     element("start-button").addEventListener("click", () => {
         const next = subscribers.find(
             subscriber => !getReading(subscriber.id)
-        ) || subscribers[0];
+        );
 
-        openReading(next);
+        if (next) {
+            openReading(next);
+        } else {
+            openPending();
+        }
     });
 
-    element("back-button").addEventListener(
-        "click",
-        openDashboard
-    );
+    element("open-pending-button").addEventListener("click", openPending);
+    element("pending-back-button").addEventListener("click", openDashboard);
+
+    element("queue-filter-all").addEventListener("click", () => {
+        queueFilter = "all";
+        renderPending();
+    });
+
+    element("queue-filter-flagged").addEventListener("click", () => {
+        queueFilter = "flagged";
+        renderPending();
+    });
+
+    element("back-button").addEventListener("click", () => {
+        if (readingReturnScreen === "pending") {
+            openPending();
+        } else {
+            openDashboard();
+        }
+    });
 
     element("current-reading").addEventListener(
         "input",
