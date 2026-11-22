@@ -7,10 +7,10 @@ use Illuminate\Foundation\Http\FormRequest;
 class SyncReadingsRequest extends FormRequest
 {
     /**
-     * Only authenticated users may submit readings.
+     * Authentication is required.
      *
-     * Reader role and route ownership checks will be
-     * integrated with the team's authentication system.
+     * Reader roles and route ownership will be enforced
+     * when the team's security layer is integrated.
      */
     public function authorize(): bool
     {
@@ -18,7 +18,7 @@ class SyncReadingsRequest extends FormRequest
     }
 
     /**
-     * Validate a batch of offline meter readings.
+     * Validate offline reading batches.
      */
     public function rules(): array
     {
@@ -38,12 +38,14 @@ class SyncReadingsRequest extends FormRequest
             'readings.*.client_uuid' => [
                 'required',
                 'uuid',
+                'distinct',
             ],
 
             'readings.*.subscriber_id' => [
                 'required',
                 'integer',
                 'min:1',
+                'distinct',
             ],
 
             'readings.*.current_value' => [
@@ -77,6 +79,12 @@ class SyncReadingsRequest extends FormRequest
 
             'readings.*.client_uuid.uuid' =>
                 'Each reading must have a valid UUID.',
+
+            'readings.*.client_uuid.distinct' =>
+                'The same reading UUID cannot appear twice in one batch.',
+
+            'readings.*.subscriber_id.distinct' =>
+                'A subscriber cannot appear twice in one batch.',
 
             'readings.*.current_value.between' =>
                 'Meter readings must be between 0 and 9999999.9.',

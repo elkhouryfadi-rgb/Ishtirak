@@ -87,7 +87,9 @@ class SyncReadingsRequestTest extends TestCase
 
         $this->assertTrue($validator->fails());
         $this->assertTrue(
-            $validator->errors()->has('readings.0.client_uuid')
+            $validator->errors()->has(
+                'readings.0.client_uuid'
+            )
         );
     }
 
@@ -103,7 +105,9 @@ class SyncReadingsRequestTest extends TestCase
 
         $this->assertTrue($validator->fails());
         $this->assertTrue(
-            $validator->errors()->has('readings.0.current_value')
+            $validator->errors()->has(
+                'readings.0.current_value'
+            )
         );
     }
 
@@ -132,13 +136,16 @@ class SyncReadingsRequestTest extends TestCase
 
         $this->assertTrue($validator->fails());
         $this->assertTrue(
-            $validator->errors()->has('readings.0.current_value')
+            $validator->errors()->has(
+                'readings.0.current_value'
+            )
         );
     }
 
     public function test_missing_subscriber_id_is_rejected(): void
     {
         $reading = $this->validReading();
+
         unset($reading['subscriber_id']);
 
         $validator = $this->validateBatch([
@@ -147,7 +154,9 @@ class SyncReadingsRequestTest extends TestCase
 
         $this->assertTrue($validator->fails());
         $this->assertTrue(
-            $validator->errors()->has('readings.0.subscriber_id')
+            $validator->errors()->has(
+                'readings.0.subscriber_id'
+            )
         );
     }
 
@@ -164,6 +173,56 @@ class SyncReadingsRequestTest extends TestCase
         $this->assertTrue($validator->fails());
         $this->assertTrue(
             $validator->errors()->has('readings.0')
+        );
+    }
+
+    public function test_duplicate_uuids_in_one_batch_are_rejected(): void
+    {
+        $validator = $this->validateBatch([
+            'readings' => [
+                $this->validReading(),
+
+                $this->validReading([
+                    'subscriber_id' => 2,
+                    'current_value' => 1500,
+                ]),
+            ],
+        ]);
+
+        $this->assertTrue($validator->fails());
+
+        $this->assertTrue(
+            $validator->errors()->has(
+                'readings.0.client_uuid'
+            ) ||
+            $validator->errors()->has(
+                'readings.1.client_uuid'
+            )
+        );
+    }
+
+    public function test_duplicate_subscribers_in_one_batch_are_rejected(): void
+    {
+        $validator = $this->validateBatch([
+            'readings' => [
+                $this->validReading(),
+
+                $this->validReading([
+                    'client_uuid' => '123e4567-e89b-42d3-a456-426614174001',
+                    'current_value' => 1400,
+                ]),
+            ],
+        ]);
+
+        $this->assertTrue($validator->fails());
+
+        $this->assertTrue(
+            $validator->errors()->has(
+                'readings.0.subscriber_id'
+            ) ||
+            $validator->errors()->has(
+                'readings.1.subscriber_id'
+            )
         );
     }
 }
