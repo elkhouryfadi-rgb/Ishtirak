@@ -11,12 +11,14 @@ class ReadingSyncControllerTest extends TestCase
 {
     private string $testUrl = '/__test/reader/readings/sync';
 
+    private string $apiUrl = '/api/reader/readings/sync';
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // This route exists only while running these tests.
-        // It does not activate the real API.
+        // Temporary endpoint for testing request validation.
+        // It does not replace the actual registered API route.
         Route::post(
             $this->testUrl,
             ReadingSyncController::class
@@ -34,10 +36,19 @@ class ReadingSyncControllerTest extends TestCase
         ];
     }
 
+    private function validBatch(): array
+    {
+        return [
+            'period' => '2026-11',
+            'readings' => [
+                $this->validReading(),
+            ],
+        ];
+    }
+
     private function authenticateTestUser(): void
     {
-        // An in-memory test user.
-        // No database account is created.
+        // In-memory user, no real database account.
         $this->actingAs(new GenericUser([
             'id' => 999,
             'name' => 'Test Reader',
@@ -49,12 +60,10 @@ class ReadingSyncControllerTest extends TestCase
     {
         $this->authenticateTestUser();
 
-        $response = $this->postJson($this->testUrl, [
-            'period' => '2026-11',
-            'readings' => [
-                $this->validReading(),
-            ],
-        ]);
+        $response = $this->postJson(
+            $this->testUrl,
+            $this->validBatch()
+        );
 
         $response->assertStatus(503);
 
@@ -71,12 +80,12 @@ class ReadingSyncControllerTest extends TestCase
 
     public function test_unauthenticated_request_is_forbidden(): void
     {
-        $response = $this->postJson($this->testUrl, [
-            'period' => '2026-11',
-            'readings' => [
-                $this->validReading(),
-            ],
-        ]);
+        // This temporary route has no auth middleware.
+        // FormRequest authorization must reject the guest.
+        $response = $this->postJson(
+            $this->testUrl,
+            $this->validBatch()
+        );
 
         $response->assertStatus(403);
     }
@@ -136,5 +145,45 @@ class ReadingSyncControllerTest extends TestCase
         $response->assertJsonValidationErrors([
             'readings',
         ]);
+    }
+
+    // ---------------------------------------------------------
+    // NEW TESTS: REAL REGISTERED API ENDPOINT
+    // ---------------------------------------------------------
+
+    public function test_real_api_rejects_unauthenticated_requests(): void
+    {
+        $response = $this->postJson(
+            $this->apiUrl,
+            $this->validBatch()
+        );
+
+        $response->assertStatus(401);
+
+        $response->assertJson([
+            'message' => 'Unauthenticated.',
+        ]);
+    }
+
+    public function test_real_api_stays_disabled_for_authenticated_users(): void
+    {
+        $this->authenticateTestUser();
+
+        $response = $this->postJson(
+            $this->apiUrl,
+            $this->validBatch()
+        );
+
+        $response->assertStatus(503);
+
+        $response->assertJson([
+            'code' => 'SYNC_NOT_READY',
+            'retryable' => true,
+        ]);
+
+        $this->assertSame(
+            'SYNC_NOT_READY',
+            $response->json('code')
+        );
     }
 }
