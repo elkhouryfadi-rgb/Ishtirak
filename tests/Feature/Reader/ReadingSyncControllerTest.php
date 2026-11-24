@@ -50,6 +50,7 @@ class ReadingSyncControllerTest extends TestCase
         $this->authenticateTestUser();
 
         $response = $this->postJson($this->testUrl, [
+            'period' => '2026-11',
             'readings' => [
                 $this->validReading(),
             ],
@@ -71,6 +72,7 @@ class ReadingSyncControllerTest extends TestCase
     public function test_unauthenticated_request_is_forbidden(): void
     {
         $response = $this->postJson($this->testUrl, [
+            'period' => '2026-11',
             'readings' => [
                 $this->validReading(),
             ],
@@ -87,6 +89,7 @@ class ReadingSyncControllerTest extends TestCase
         $reading['current_value'] = -10;
 
         $response = $this->postJson($this->testUrl, [
+            'period' => '2026-11',
             'readings' => [$reading],
         ]);
 
@@ -102,6 +105,7 @@ class ReadingSyncControllerTest extends TestCase
         $this->authenticateTestUser();
 
         $response = $this->postJson($this->testUrl, [
+            'period' => '2026-11',
             'readings' => array_fill(
                 0,
                 51,
@@ -122,7 +126,9 @@ class ReadingSyncControllerTest extends TestCase
 
         $response = $this->postJson(
             $this->testUrl,
-            []
+            [
+                'period' => '2026-11',
+            ]
         );
 
         $response->assertStatus(422);

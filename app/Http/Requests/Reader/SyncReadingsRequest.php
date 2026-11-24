@@ -19,10 +19,20 @@ class SyncReadingsRequest extends FormRequest
 
     /**
      * Validate offline reading batches.
+     *
+     * Every batch belongs to one billing period.
+     * The server must verify that this period exists
+     * and is open before saving any readings.
      */
     public function rules(): array
     {
         return [
+            'period' => [
+                'required',
+                'string',
+                'regex:/^\d{4}-(0[1-9]|1[0-2])$/D',
+            ],
+
             'readings' => [
                 'required',
                 'array',
@@ -71,6 +81,12 @@ class SyncReadingsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'period.required' =>
+                'The billing period is required.',
+
+            'period.regex' =>
+                'The billing period must use YYYY-MM format.',
+
             'readings.required' =>
                 'At least one reading is required.',
 
