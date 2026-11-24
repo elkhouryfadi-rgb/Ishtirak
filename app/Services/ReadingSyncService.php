@@ -7,6 +7,90 @@ use InvalidArgumentException;
 class ReadingSyncService
 {
     /**
+     * Check whether a billing period is available
+     * for creating new meter readings.
+     *
+     * The caller supplies period information retrieved
+     * from the database.
+     *
+     * This method does not query or modify the database.
+     *
+     * Important:
+     * Already-saved UUID retries must be checked before
+     * rejecting new readings for a billed period.
+     */
+    public function classifyBillingPeriod(
+        string $requestedPeriod,
+        ?array $billingPeriod
+    ): array {
+        if (!preg_match(
+            '/^\d{4}-(0[1-9]|1[0-2])$/D',
+            $requestedPeriod
+        )) {
+            throw new InvalidArgumentException(
+                'The billing period must use YYYY-MM format.'
+            );
+        }
+
+        if ($billingPeriod === null) {
+            return [
+                'status' => 'rejected',
+                'code' => 'PERIOD_NOT_FOUND',
+                'message' => 'The requested billing period does not exist.',
+            ];
+        }
+
+        $id = $billingPeriod['id'] ?? null;
+        $period = $billingPeriod['period'] ?? null;
+        $status = $billingPeriod['status'] ?? null;
+
+        if (
+            !is_scalar($id) ||
+            !ctype_digit((string) $id) ||
+            (int) $id < 1 ||
+            !is_string($period) ||
+            !is_string($status)
+        ) {
+            return [
+                'status' => 'rejected',
+                'code' => 'PERIOD_INVALID',
+                'message' => 'The billing period information is invalid.',
+            ];
+        }
+
+        if ($period !== $requestedPeriod) {
+            return [
+                'status' => 'rejected',
+                'code' => 'PERIOD_MISMATCH',
+                'message' => 'The billing period does not match the requested month.',
+            ];
+        }
+
+        if ($status === 'billed') {
+            return [
+                'status' => 'rejected',
+                'code' => 'PERIOD_BILLED',
+                'message' => 'This billing period is closed to new readings.',
+            ];
+        }
+
+        if ($status !== 'open') {
+            return [
+                'status' => 'rejected',
+                'code' => 'PERIOD_UNAVAILABLE',
+                'message' => 'This billing period is not available for new readings.',
+            ];
+        }
+
+        return [
+            'status' => 'ready',
+            'code' => 'PERIOD_OPEN',
+            'message' => 'This billing period is open for new readings.',
+            'billing_period_id' => (int) $id,
+        ];
+    }
+
+    /**
      * Decide how the server should handle a reading.
      *
      * This method does not access or modify the database.

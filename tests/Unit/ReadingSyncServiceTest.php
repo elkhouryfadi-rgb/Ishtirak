@@ -38,6 +38,19 @@ class ReadingSyncServiceTest extends TestCase
         ], $changes);
     }
 
+    private function billingPeriod(array $changes = []): array
+    {
+        return array_merge([
+            'id' => 5,
+            'period' => '2026-11',
+            'status' => 'open',
+        ], $changes);
+    }
+
+    // ---------------------------------------------------------
+    // EXISTING TESTS: READING DUPLICATES AND CONFLICTS
+    // ---------------------------------------------------------
+
     public function test_new_reading_is_ready_to_create(): void
     {
         $result = $this->service->classifyReading(
@@ -230,5 +243,109 @@ class ReadingSyncServiceTest extends TestCase
 
         $this->assertSame('duplicate', $result['status']);
         $this->assertSame('ALREADY_RECEIVED', $result['code']);
+    }
+
+    // ---------------------------------------------------------
+    // NEW TESTS: BILLING PERIOD PROTECTION
+    // ---------------------------------------------------------
+
+    public function test_open_billing_period_is_ready(): void
+    {
+        $result = $this->service->classifyBillingPeriod(
+            '2026-11',
+            $this->billingPeriod()
+        );
+
+        $this->assertSame('ready', $result['status']);
+        $this->assertSame('PERIOD_OPEN', $result['code']);
+        $this->assertSame(5, $result['billing_period_id']);
+    }
+
+    public function test_billed_period_rejects_new_readings(): void
+    {
+        $result = $this->service->classifyBillingPeriod(
+            '2026-11',
+            $this->billingPeriod([
+                'status' => 'billed',
+            ])
+        );
+
+        $this->assertSame('rejected', $result['status']);
+        $this->assertSame('PERIOD_BILLED', $result['code']);
+    }
+
+    public function test_missing_billing_period_is_rejected(): void
+    {
+        $result = $this->service->classifyBillingPeriod(
+            '2026-11',
+            null
+        );
+
+        $this->assertSame('rejected', $result['status']);
+        $this->assertSame('PERIOD_NOT_FOUND', $result['code']);
+    }
+
+    public function test_mismatched_billing_month_is_rejected(): void
+    {
+        $result = $this->service->classifyBillingPeriod(
+            '2026-11',
+            $this->billingPeriod([
+                'period' => '2026-12',
+            ])
+        );
+
+        $this->assertSame('rejected', $result['status']);
+        $this->assertSame('PERIOD_MISMATCH', $result['code']);
+    }
+
+    public function test_invalid_billing_period_record_is_rejected(): void
+    {
+        $result = $this->service->classifyBillingPeriod(
+            '2026-11',
+            $this->billingPeriod([
+                'id' => 0,
+            ])
+        );
+
+        $this->assertSame('rejected', $result['status']);
+        $this->assertSame('PERIOD_INVALID', $result['code']);
+    }
+
+    public function test_unknown_billing_period_status_is_rejected(): void
+    {
+        $result = $this->service->classifyBillingPeriod(
+            '2026-11',
+            $this->billingPeriod([
+                'status' => 'unknown',
+            ])
+        );
+
+        $this->assertSame('rejected', $result['status']);
+        $this->assertSame('PERIOD_UNAVAILABLE', $result['code']);
+    }
+
+    public function test_invalid_requested_billing_month_throws_exception(): void
+    {
+        $this->expectException(
+            InvalidArgumentException::class
+        );
+
+        $this->service->classifyBillingPeriod(
+            '2026-13',
+            $this->billingPeriod()
+        );
+    }
+
+    public function test_numeric_string_billing_period_id_is_accepted(): void
+    {
+        $result = $this->service->classifyBillingPeriod(
+            '2026-11',
+            $this->billingPeriod([
+                'id' => '5',
+            ])
+        );
+
+        $this->assertSame('ready', $result['status']);
+        $this->assertSame(5, $result['billing_period_id']);
     }
 }
