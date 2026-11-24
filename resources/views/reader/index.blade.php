@@ -461,6 +461,24 @@
             font-weight: 700;
         }
 
+        .queue-edit:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+        }
+
+        .sync-preview-json {
+            margin: 13px 0 0;
+            padding: 12px;
+            max-height: 300px;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--background);
+            font: 11px/1.5 Consolas, monospace;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
         .back-button {
             background: transparent;
             border: none;
@@ -717,6 +735,29 @@
             </div>
 
             <div id="pending-list" aria-live="polite"></div>
+
+            <!-- Demo-only controls. The real sync action remains disabled. -->
+            <button class="primary-button" id="sync-readings-button"
+                    type="button" disabled>
+                Sync readings (not connected)
+            </button>
+
+            <button class="queue-edit" id="preview-sync-button"
+                    type="button" disabled>
+                Preview API batch (nothing is sent)
+            </button>
+
+            <div id="sync-preview-message"
+                 class="message message-success hidden"
+                 role="status" aria-live="polite"></div>
+
+            <details id="sync-preview-details" class="card hidden"
+                     style="margin-top:13px">
+                <summary style="cursor:pointer;font-size:13px;font-weight:700">
+                    View prepared JSON (demo only)
+                </summary>
+                <pre id="sync-preview-json" class="sync-preview-json"></pre>
+            </details>
 
             <div class="message message-warning" role="note">
                 <strong>Sync is not connected yet.</strong>
@@ -980,6 +1021,95 @@
     }
 
     // ---------------------------------------------------------
+    // API BATCH PREVIEW ONLY: NO NETWORK REQUEST OR STATUS CHANGES
+    // ---------------------------------------------------------
+
+    function preparePendingSyncBatch() {
+        // Always use the full pending queue, regardless of the screen filter.
+        const entries = pendingEntries();
+
+        if (!entries.length) {
+            throw new Error("There are no pending readings to preview.");
+        }
+
+        if (entries.length > 50) {
+            throw new Error("A sync batch can contain at most 50 readings.");
+        }
+
+        const seenUuids = new Set();
+        const seenSubscribers = new Set();
+
+        const readings = entries.map(({ reading }) => {
+            const value = Number(reading.current_value);
+            const note = typeof reading.note === "string"
+                ? reading.note.trim()
+                : "";
+
+            if (
+                reading.period !== period ||
+                !Number.isInteger(reading.subscriber_id) ||
+                reading.subscriber_id <= 0 ||
+                typeof reading.client_uuid !== "string" ||
+                !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reading.client_uuid) ||
+                !Number.isFinite(value) ||
+                value < 0 ||
+                value > 9999999.9 ||
+                !Number.isInteger(value * 10) ||
+                note.length > 255 ||
+                typeof reading.recorded_at !== "string" ||
+                !Number.isFinite(Date.parse(reading.recorded_at))
+            ) {
+                throw new Error("One of the locally saved readings is invalid. Review it before syncing.");
+            }
+
+            if (
+                seenUuids.has(reading.client_uuid) ||
+                seenSubscribers.has(reading.subscriber_id)
+            ) {
+                throw new Error("The pending queue contains duplicate reading identifiers.");
+            }
+
+            seenUuids.add(reading.client_uuid);
+            seenSubscribers.add(reading.subscriber_id);
+
+            return {
+                client_uuid: reading.client_uuid,
+                subscriber_id: reading.subscriber_id,
+                current_value: value.toFixed(1),
+                note: note || null,
+                recorded_at: reading.recorded_at
+            };
+        });
+
+        return { period, readings };
+    }
+
+    function previewSyncBatch() {
+        const message = element("sync-preview-message");
+        const details = element("sync-preview-details");
+
+        hide("sync-preview-details");
+        details.open = false;
+
+        try {
+            const payload = preparePendingSyncBatch();
+
+            element("sync-preview-json").textContent =
+                JSON.stringify(payload, null, 2);
+
+            message.className = "message message-success";
+            message.textContent =
+                `${payload.readings.length} pending reading(s) prepared for ${payload.period}. ` +
+                "Preview only: nothing was sent, and every reading is still pending.";
+
+            show("sync-preview-details");
+        } catch (error) {
+            message.className = "message message-error";
+            message.textContent = error.message;
+        }
+    }
+
+    // ---------------------------------------------------------
     // CONNECTION & PROGRESS
     // ---------------------------------------------------------
 
@@ -1177,6 +1307,12 @@
     function renderPending() {
         const entries = pendingEntries();
         const flagged = entries.filter(entry => entry.reading.is_flagged);
+
+        // A previous preview must never represent edited readings as current.
+        hide("sync-preview-message");
+        hide("sync-preview-details");
+        element("sync-preview-details").open = false;
+        element("preview-sync-button").disabled = entries.length === 0;
 
         element("queue-count").textContent = String(entries.length);
         element("queue-attention-count").textContent = String(flagged.length);
@@ -1516,6 +1652,7 @@
 
     element("open-pending-button").addEventListener("click", openPending);
     element("pending-back-button").addEventListener("click", openDashboard);
+    element("preview-sync-button").addEventListener("click", previewSyncBatch);
 
     element("queue-filter-all").addEventListener("click", () => {
         queueFilter = "all";
