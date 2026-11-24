@@ -17,6 +17,77 @@ class ReadingSyncPersistenceService
     }
 
     /**
+     * Synchronize a validated batch of offline readings.
+     *
+     * Each reading is processed independently using syncOne().
+     * One rejected reading does not prevent other readings
+     * from being accepted.
+     *
+     * The caller must verify:
+     * - The reader is authenticated and has the Reader role.
+     * - The request has passed SyncReadingsRequest validation.
+     *
+     * Do not mark the entire batch as synchronized on the phone.
+     * The phone must inspect each individual result.
+     */
+    public function syncBatch(
+        int $readerId,
+        string $period,
+        array $readings
+    ): array {
+        $total = count($readings);
+
+        if ($total < 1 || $total > 50) {
+            throw new InvalidArgumentException(
+                'A synchronization batch must contain between 1 and 50 readings.'
+            );
+        }
+
+        $results = [];
+
+        $created = 0;
+        $duplicates = 0;
+        $rejected = 0;
+
+        foreach ($readings as $reading) {
+            $result = $this->syncOne(
+                $readerId,
+                $period,
+                $reading
+            );
+
+            $results[] = $result;
+
+            if ($result['status'] === 'created') {
+                $created++;
+            } elseif ($result['status'] === 'duplicate') {
+                $duplicates++;
+            } else {
+                $rejected++;
+            }
+        }
+
+        $accepted = $created + $duplicates;
+
+        if ($rejected === 0) {
+            $status = 'completed';
+        } elseif ($accepted > 0) {
+            $status = 'partial';
+        } else {
+            $status = 'rejected';
+        }
+
+        return [
+            'status' => $status,
+            'total' => $total,
+            'created' => $created,
+            'duplicates' => $duplicates,
+            'rejected' => $rejected,
+            'results' => $results,
+        ];
+    }
+
+    /**
      * Synchronize one validated offline reading.
      *
      * The reader ID must come from Laravel authentication,
