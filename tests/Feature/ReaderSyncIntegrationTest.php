@@ -11,7 +11,7 @@ use Tests\TestCase;
 class ReaderSyncIntegrationTest extends TestCase
 {
     /**
-     * Verify that the test database is isolated.
+     * Verify that our tests use only temporary SQLite.
      */
     private function verifySafeDatabase(): void
     {
@@ -39,8 +39,10 @@ class ReaderSyncIntegrationTest extends TestCase
     }
 
     /**
-     * Create test-only tables based on the relevant
-     * fields in Mira's proposed database schema.
+     * Create temporary SQLite tables based on the
+     * relevant fields in Mira's proposed schema.
+     *
+     * These are used only during testing.
      */
     private function createTestTables(): void
     {
@@ -129,6 +131,20 @@ class ReaderSyncIntegrationTest extends TestCase
         ];
     }
 
+    /**
+     * Set up an isolated database for each integration test.
+     */
+    private function prepareDatabase(): void
+    {
+        $this->verifySafeDatabase();
+        $this->createTestTables();
+        $this->insertTestData();
+    }
+
+    // ---------------------------------------------------------
+    // EXISTING TEST 1: DATABASE ISOLATION
+    // ---------------------------------------------------------
+
     public function test_integration_database_is_isolated_sqlite_memory(): void
     {
         $this->verifySafeDatabase();
@@ -140,12 +156,13 @@ class ReaderSyncIntegrationTest extends TestCase
         $this->assertCount(1, $result);
     }
 
+    // ---------------------------------------------------------
+    // EXISTING TEST 2: SUCCESSFUL READING
+    // ---------------------------------------------------------
+
     public function test_valid_offline_reading_is_saved_to_database(): void
     {
-        $this->verifySafeDatabase();
-
-        $this->createTestTables();
-        $this->insertTestData();
+        $this->prepareDatabase();
 
         $service = app(ReadingSyncPersistenceService::class);
 
@@ -191,18 +208,18 @@ class ReaderSyncIntegrationTest extends TestCase
         );
     }
 
+    // ---------------------------------------------------------
+    // EXISTING TEST 3: SAFE RETRY AFTER CLOSING
+    // ---------------------------------------------------------
+
     public function test_identical_retry_after_period_closes_does_not_create_duplicate(): void
     {
-        $this->verifySafeDatabase();
-
-        $this->createTestTables();
-        $this->insertTestData();
+        $this->prepareDatabase();
 
         $service = app(ReadingSyncPersistenceService::class);
 
         $reading = $this->validReading();
 
-        // The first synchronization succeeds.
         $first = $service->syncOne(
             10,
             '2026-11',
@@ -211,16 +228,14 @@ class ReaderSyncIntegrationTest extends TestCase
 
         $this->assertSame('created', $first['status']);
 
-        // The billing period closes after the reading
-        // was saved but before the phone gets confirmation.
+        // Close the period after the first save.
         DB::table('billing_periods')
             ->where('id', 5)
             ->update([
                 'status' => 'billed',
             ]);
 
-        // The phone reconnects and retries the exact
-        // same reading using the original UUID.
+        // Retry the identical reading.
         $retry = $service->syncOne(
             10,
             '2026-11',
@@ -237,7 +252,6 @@ class ReaderSyncIntegrationTest extends TestCase
             $retry['code']
         );
 
-        // The database must still contain one reading.
         $this->assertSame(
             1,
             DB::table('readings')->count()
@@ -246,6 +260,194 @@ class ReaderSyncIntegrationTest extends TestCase
         $this->assertSame(
             $reading['client_uuid'],
             DB::table('readings')->value('client_uuid')
+        );
+    }
+
+    // ---------------------------------------------------------
+    // NEW TEST 4: UNAUTHORIZED READER
+    // ---------------------------------------------------------
+
+    public function test_reader_cannot_save_reading_for_another_readers_route(): void
+    {
+        $this->prepareDatabase();
+
+        $service = app(ReadingSyncPersistenceService::class);
+
+        // Reader 99 is not assigned to Route A.
+        $result = $service->syncOne(
+            99,
+            '2026-11',
+            $this->validReading()
+        );
+
+        $this->assertSame(
+            'rejected',
+            $result['status']
+        );
+
+        $this->assertSame(
+            'READER_ACCESS_DENIED',
+            $result['code']
+        );
+
+        // An unauthorized request must save nothing.
+        $this->assertSame(
+            0,
+            DB::table('readings')->count()
+        );
+    }
+
+    // ---------------------------------------------------------
+    // NEW TEST 5: SAME UUID WITH DIFFERENT VALUE
+    // ---------------------------------------------------------
+
+    public function test_same_uuid_with_changed_meter_value_is_rejected(): void
+    {
+        $this->prepareDatabase();
+
+        $service = app(ReadingSyncPersistenceService::class);
+
+        $original = $this->validReading();
+
+        $first = $service->syncOne(
+            10,
+            '2026-11',
+            $original
+        );
+
+        $this->assertSame('created', $first['status']);
+
+        // The UUID stays the same, but the value changes.
+        $changed = $original;
+        $changed['current_value'] = '1500.0';
+
+        $second = $service->syncOne(
+            10,
+            '2026-11',
+            $changed
+        );
+
+        $this->assertSame(
+            'rejected',
+            $second['status']
+        );
+
+        $this->assertSame(
+            'UUID_PAYLOAD_MISMATCH',
+            $second['code']
+        );
+
+        // The original database record must remain intact.
+        $this->assertSame(
+            1,
+            DB::table('readings')->count()
+        );
+
+        $saved = DB::table('readings')->first();
+
+        $this->assertEquals(
+            1320.0,
+            (float) $saved->current_value
+        );
+
+        $this->assertEquals(
+            120.0,
+            (float) $saved->consumption_kwh
+        );
+    }
+
+    // ---------------------------------------------------------
+    // NEW TEST 6: DIFFERENT UUID, SAME SUBSCRIBER/MONTH
+    // ---------------------------------------------------------
+
+    public function test_second_uuid_for_same_subscriber_and_period_is_rejected(): void
+    {
+        $this->prepareDatabase();
+
+        $service = app(ReadingSyncPersistenceService::class);
+
+        $original = $this->validReading();
+
+        $first = $service->syncOne(
+            10,
+            '2026-11',
+            $original
+        );
+
+        $this->assertSame('created', $first['status']);
+
+        // A new UUID cannot bypass the one-reading-per-month rule.
+        $secondReading = $original;
+
+        $secondReading['client_uuid'] =
+            '123e4567-e89b-42d3-a456-426614174001';
+
+        $secondReading['current_value'] = '1400.0';
+
+        $second = $service->syncOne(
+            10,
+            '2026-11',
+            $secondReading
+        );
+
+        $this->assertSame(
+            'rejected',
+            $second['status']
+        );
+
+        $this->assertSame(
+            'SUBSCRIBER_PERIOD_CONFLICT',
+            $second['code']
+        );
+
+        $this->assertSame(
+            1,
+            DB::table('readings')->count()
+        );
+
+        $this->assertSame(
+            $original['client_uuid'],
+            DB::table('readings')->value('client_uuid')
+        );
+    }
+
+    // ---------------------------------------------------------
+    // NEW TEST 7: NEW READING AFTER PERIOD CLOSES
+    // ---------------------------------------------------------
+
+    public function test_new_reading_cannot_be_saved_to_billed_period(): void
+    {
+        $this->prepareDatabase();
+
+        $service = app(ReadingSyncPersistenceService::class);
+
+        // Close November before any reading is submitted.
+        DB::table('billing_periods')
+            ->where('id', 5)
+            ->update([
+                'status' => 'billed',
+            ]);
+
+        $result = $service->syncOne(
+            10,
+            '2026-11',
+            $this->validReading()
+        );
+
+        $this->assertSame(
+            'rejected',
+            $result['status']
+        );
+
+        $this->assertSame(
+            'PERIOD_BILLED',
+            $result['code']
+        );
+
+        // A billed period must receive no new readings.
+        $this->assertSame(
+            0,
+            DB::table('readings')->count()
         );
     }
 }
