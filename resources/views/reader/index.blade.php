@@ -908,7 +908,8 @@
         }
     ];
 
-    const period = new Date().toISOString().slice(0, 7);
+    const today = new Date();
+    const period = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
     let database = null;
     let savedReadings = new Map();
