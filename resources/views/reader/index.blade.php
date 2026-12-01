@@ -933,10 +933,9 @@
         return Number(value).toFixed(1);
     }
 
-    // ---------------------------------------------------------
-    // INDEXEDDB: SAME DATABASE AS OUR PREVIOUS VERSION
-    // ---------------------------------------------------------
 
+
+    // hon mnefta7 l database lal readings offline
     function openDatabase() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) {
