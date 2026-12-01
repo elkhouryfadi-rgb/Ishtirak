@@ -29,11 +29,13 @@ return [
         'title' => 'Customers',
         'url' => '/customers',
         'roles' => ['owner', 'office_staff'],
+        'custom' => true,
     ],
     'routes' => [
         'title' => 'Routes',
         'url' => '/routes',
         'roles' => ['owner', 'office_staff'],
+        'custom' => true,
     ],
     'prices' => [
         'title' => 'Prices',

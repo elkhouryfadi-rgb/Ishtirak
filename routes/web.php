@@ -5,6 +5,9 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\SignupController;
+use App\Livewire\Routes\Index as RoutesIndex;
+use App\Livewire\Subscribers\Index as SubscribersIndex;
+use App\Livewire\Subscribers\Show as SubscribersShow;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/home');
@@ -36,6 +39,12 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/signup/resend', [SignupController::class, 'resend'])->name('signup.resend');
         Route::post('/signup/cancel', [SignupController::class, 'cancel'])->name('signup.cancel');
     });
+    // R1 pages (Livewire), each locked by its own permission like the other pages.
+    Route::middleware('permission:page.customers')->group(function () {
+        Route::get('/customers', SubscribersIndex::class);
+        Route::get('/customers/{id}', SubscribersShow::class)->whereNumber('id');
+    });
+    Route::get('/routes', RoutesIndex::class)->middleware('permission:page.routes');
 
     // One route per page in config/pages.php, each locked by its own permission.
     // A user without the permission gets "403 Forbidden".

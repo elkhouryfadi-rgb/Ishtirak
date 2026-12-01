@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,7 +20,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 ])]
 class Subscriber extends Model
 {
-    use SoftDeletes;
+    use HasFactory, SoftDeletes;
+
+    public const METERED = 'metered';
+    public const FIXED = 'fixed';
 
     protected function casts(): array
     {
@@ -47,6 +51,12 @@ class Subscriber extends Model
     public function isMetered(): bool
     {
         return $this->billing_type === 'metered';
+    }
+
+    /** Short display code, e.g. S012. */
+    public function getCodeAttribute(): string
+    {
+        return 'S' . str_pad((string) $this->id, 3, '0', STR_PAD_LEFT);
     }
 
     public function scopeMetered(Builder $query): void
