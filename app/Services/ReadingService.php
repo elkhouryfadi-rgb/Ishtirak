@@ -7,10 +7,7 @@ use InvalidArgumentException;
 class ReadingService
 {
     /**
-     * Prepare and calculate a meter reading.
-     *
-     * This method does not save anything to the database.
-     * It only validates and calculates reading values.
+     * hon mncheck l reading w mn7seb l consumption, bala DB save.
      */
     public function previewReading(
         int|float|string $previousValue,
@@ -51,13 +48,7 @@ class ReadingService
     }
 
     /**
-     * Convert meter values to integer tenths.
-     *
-     * Example:
-     * 1200.5 becomes 12005.
-     *
-     * Using integer tenths avoids floating-point errors
-     * when calculating values with one decimal place.
+     * mn7awwel l meter value la tenths (1200.5 -> 12005) la ma ykoun fi rounding errors.
      */
     private function toTenths(
         int|float|string $value
@@ -85,10 +76,7 @@ class ReadingService
     }
 
     /**
-     * Convert integer tenths into a decimal string.
-     *
-     * Example:
-     * 12005 becomes "1200.5".
+     * mnraje3 tenths la decimal (12005 -> 1200.5).
      */
     private function formatTenths(int $value): string
     {

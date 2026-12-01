@@ -11,7 +11,7 @@ use Tests\TestCase;
 class ReaderSyncIntegrationTest extends TestCase
 {
     /**
-     * Verify that our tests use only temporary SQLite.
+     * l tests hawn 3a SQLite temporary bas.
      */
     private function verifySafeDatabase(): void
     {
@@ -39,10 +39,7 @@ class ReaderSyncIntegrationTest extends TestCase
     }
 
     /**
-     * Create temporary SQLite tables based on the
-     * relevant fields in Mira's proposed schema.
-     *
-     * These are used only during testing.
+     * mn3mel tables temporary b fields schema Mira.
      */
     private function createTestTables(): void
     {
@@ -91,8 +88,7 @@ class ReaderSyncIntegrationTest extends TestCase
     }
 
     /**
-     * Insert one assigned reader, route, subscriber,
-     * and open billing period.
+     * test data: reader + route + subscriber + open period.
      */
     private function insertTestData(): void
     {
@@ -132,7 +128,7 @@ class ReaderSyncIntegrationTest extends TestCase
     }
 
     /**
-     * Set up an isolated database for each integration test.
+     * kel test elo DB isolated la7alo.
      */
     private function prepareDatabase(): void
     {
@@ -141,9 +137,7 @@ class ReaderSyncIntegrationTest extends TestCase
         $this->insertTestData();
     }
 
-    // ---------------------------------------------------------
-    // EXISTING TEST 1: DATABASE ISOLATION
-    // ---------------------------------------------------------
+    // test 1: DB isolation
 
     public function test_integration_database_is_isolated_sqlite_memory(): void
     {
@@ -156,9 +150,7 @@ class ReaderSyncIntegrationTest extends TestCase
         $this->assertCount(1, $result);
     }
 
-    // ---------------------------------------------------------
-    // EXISTING TEST 2: SUCCESSFUL READING
-    // ---------------------------------------------------------
+    // test 2: reading saved
 
     public function test_valid_offline_reading_is_saved_to_database(): void
     {
@@ -208,9 +200,7 @@ class ReaderSyncIntegrationTest extends TestCase
         );
     }
 
-    // ---------------------------------------------------------
-    // EXISTING TEST 3: SAFE RETRY AFTER CLOSING
-    // ---------------------------------------------------------
+    // test 3: retry ba3d period close
 
     public function test_identical_retry_after_period_closes_does_not_create_duplicate(): void
     {
@@ -228,14 +218,14 @@ class ReaderSyncIntegrationTest extends TestCase
 
         $this->assertSame('created', $first['status']);
 
-        // Close the period after the first save.
+        // mn2afel l period ba3d l first save
         DB::table('billing_periods')
             ->where('id', 5)
             ->update([
                 'status' => 'billed',
             ]);
 
-        // Retry the identical reading.
+        // mnjarreb nafs l reading marra tenye
         $retry = $service->syncOne(
             10,
             '2026-11',
@@ -263,9 +253,7 @@ class ReaderSyncIntegrationTest extends TestCase
         );
     }
 
-    // ---------------------------------------------------------
-    // NEW TEST 4: UNAUTHORIZED READER
-    // ---------------------------------------------------------
+    // test 4: reader bala access
 
     public function test_reader_cannot_save_reading_for_another_readers_route(): void
     {
@@ -273,7 +261,7 @@ class ReaderSyncIntegrationTest extends TestCase
 
         $service = app(ReadingSyncPersistenceService::class);
 
-        // Reader 99 is not assigned to Route A.
+        // reader 99 mesh assigned la route A
         $result = $service->syncOne(
             99,
             '2026-11',
@@ -290,16 +278,14 @@ class ReaderSyncIntegrationTest extends TestCase
             $result['code']
         );
 
-        // An unauthorized request must save nothing.
+        // bala access, ma lezim yen7afaz chi
         $this->assertSame(
             0,
             DB::table('readings')->count()
         );
     }
 
-    // ---------------------------------------------------------
-    // NEW TEST 5: SAME UUID WITH DIFFERENT VALUE
-    // ---------------------------------------------------------
+    // test 5: nafs UUID, value gher
 
     public function test_same_uuid_with_changed_meter_value_is_rejected(): void
     {
@@ -317,7 +303,7 @@ class ReaderSyncIntegrationTest extends TestCase
 
         $this->assertSame('created', $first['status']);
 
-        // The UUID stays the same, but the value changes.
+        // nafs l UUID bas value tghayyarit
         $changed = $original;
         $changed['current_value'] = '1500.0';
 
@@ -337,7 +323,7 @@ class ReaderSyncIntegrationTest extends TestCase
             $second['code']
         );
 
-        // The original database record must remain intact.
+        // l original bel DB lezim yeb2a nafsou
         $this->assertSame(
             1,
             DB::table('readings')->count()
@@ -356,9 +342,7 @@ class ReaderSyncIntegrationTest extends TestCase
         );
     }
 
-    // ---------------------------------------------------------
-    // NEW TEST 6: DIFFERENT UUID, SAME SUBSCRIBER/MONTH
-    // ---------------------------------------------------------
+    // test 6: UUID gher, nafs subscriber w month
 
     public function test_second_uuid_for_same_subscriber_and_period_is_rejected(): void
     {
@@ -376,7 +360,7 @@ class ReaderSyncIntegrationTest extends TestCase
 
         $this->assertSame('created', $first['status']);
 
-        // A new UUID cannot bypass the one-reading-per-month rule.
+        // UUID jdid ma byekser one reading per month
         $secondReading = $original;
 
         $secondReading['client_uuid'] =
@@ -411,9 +395,7 @@ class ReaderSyncIntegrationTest extends TestCase
         );
     }
 
-    // ---------------------------------------------------------
-    // NEW TEST 7: NEW READING AFTER PERIOD CLOSES
-    // ---------------------------------------------------------
+    // test 7: period msakkara
 
     public function test_new_reading_cannot_be_saved_to_billed_period(): void
     {
@@ -421,7 +403,7 @@ class ReaderSyncIntegrationTest extends TestCase
 
         $service = app(ReadingSyncPersistenceService::class);
 
-        // Close November before any reading is submitted.
+        // mn2afel Nov abel l reading
         DB::table('billing_periods')
             ->where('id', 5)
             ->update([
@@ -444,7 +426,7 @@ class ReaderSyncIntegrationTest extends TestCase
             $result['code']
         );
 
-        // A billed period must receive no new readings.
+        // billed period ma byo2bal chi jdid
         $this->assertSame(
             0,
             DB::table('readings')->count()

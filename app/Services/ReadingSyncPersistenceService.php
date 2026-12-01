@@ -17,18 +17,9 @@ class ReadingSyncPersistenceService
     }
 
     /**
-     * Synchronize a validated batch of offline readings.
-     *
-     * Each reading is processed independently using syncOne().
-     * One rejected reading does not prevent other readings
-     * from being accepted.
-     *
-     * The caller must verify:
-     * - The reader is authenticated and has the Reader role.
-     * - The request has passed SyncReadingsRequest validation.
-     *
-     * Do not mark the entire batch as synchronized on the phone.
-     * The phone must inspect each individual result.
+     * kel reading bten3amal la7ala, fa wa7de failed ma btwa22ef l be2e.
+     * l auth w request validation lezim ykouno done abel hon.
+     * l phone lezim yecheck result kel reading, mesh kel l batch.
      */
     public function syncBatch(
         int $readerId,
@@ -88,13 +79,8 @@ class ReadingSyncPersistenceService
     }
 
     /**
-     * Synchronize one validated offline reading.
-     *
-     * The reader ID must come from Laravel authentication,
-     * never from the phone's request body.
-     *
-     * Reader-role authentication must be enforced by the
-     * controller before this method is called.
+     * l reader id men l auth, mesh men l phone.
+     * role check lezim ykoun 3al controller abel l sync.
      */
     public function syncOne(
         int $readerId,
@@ -139,7 +125,7 @@ class ReadingSyncPersistenceService
                         ->first()
                     : null;
 
-                // Check trusted database records.
+                // mncheck l route w subscriber men l DB
                 $access = $this->accessService->checkReadingAccess(
                     $readerId,
                     $route ? (array) $route : null,
@@ -173,9 +159,9 @@ class ReadingSyncPersistenceService
                     );
                 }
 
-                // Check the UUID first, including for billed periods.
-                // This allows an identical successful reading to be
-                // recognized if the phone lost its acknowledgement.
+                // mncheck l UUID awal chi, hatta law l period billed
+                // heik iza l phone khesrit l reply, l retry byeb2a duplicate
+
                 $existingByUuid = DB::table('readings')
                     ->where('client_uuid', $uuid)
                     ->first();
@@ -222,7 +208,7 @@ class ReadingSyncPersistenceService
                     );
                 }
 
-                // New readings cannot enter a billed period.
+                // ma fi readings jdide 3a period billed
                 if ($periodDecision['status'] !== 'ready') {
                     return $this->rejected(
                         $periodDecision['code'],
@@ -230,8 +216,8 @@ class ReadingSyncPersistenceService
                     );
                 }
 
-                // Determine the previous meter value from the
-                // latest earlier billing period, not the phone.
+                // previous value men a5er reading bel DB
+                // mesh men l phone
                 $previous = DB::table('readings')
                     ->join(
                         'billing_periods',
@@ -296,10 +282,10 @@ class ReadingSyncPersistenceService
                 ];
             });
         } catch (QueryException $exception) {
-            // If another request inserted the same reading
-            // concurrently, do not report a false success.
-            // The phone should retry and let the UUID check
-            // determine whether it is a duplicate.
+            // iza sar concurrent save, ma mn2oul success ghalat
+            // l phone bya3mil retry w l UUID byefsol
+
+
             if (in_array(
                 (string) $exception->getCode(),
                 ['23000', '23505'],

@@ -5,18 +5,9 @@ namespace App\Services;
 class ReaderAccessService
 {
     /**
-     * Check whether an authenticated user is assigned
-     * to the route containing a metered subscriber.
-     *
-     * IMPORTANT:
-     * - The user ID must come from Laravel authentication.
-     * - Route and subscriber records must come from the server database.
-     * - Never trust these values if supplied by the phone.
-     *
-     * This service does not query or modify the database.
-     *
-     * Reader-role verification must be enforced separately
-     * when the team's authentication system is integrated.
+     * mnetsakkad eno l reader 3ando access 3a hal metered subscriber.
+     * l user id men l auth, w l route/subscriber men l DB, mesh men l phone.
+     * role check ba3do pending ma3 l auth taba3 l team.
      */
     public function checkReadingAccess(
         int $authenticatedUserId,
@@ -53,7 +44,7 @@ class ReaderAccessService
             $subscriber['route_id'] ?? null
         );
 
-        // Reject missing or malformed database identifiers.
+        // iza l IDs na2sin aw ghalat, mnrefod
         if (
             $routeId === null ||
             $assignedReaderId === null ||
@@ -63,25 +54,25 @@ class ReaderAccessService
             return $denied;
         }
 
-        // The route must belong to the authenticated user.
+        // l route lezim tkoun lal reader nafsou
         if ($assignedReaderId !== $authenticatedUserId) {
             return $denied;
         }
 
-        // The subscriber must belong to that same route.
+        // w l subscriber lezim ykoun bi nafs l route
         if ($subscriberRouteId !== $routeId) {
             return $denied;
         }
 
-        // Only metered subscribers need meter readings.
+        // fixed billing ma baddo meter reading
         if (
             ($subscriber['billing_type'] ?? null) !== 'metered'
         ) {
             return $denied;
         }
 
-        // Do not accept readings for deleted subscriptions.
-        // Require the field so incomplete records fail closed.
+        // deleted subscribers ma men2bal readings 3layon
+        // iza deleted_at mesh mawjoud, mnrefod lal safety
         if (
             !array_key_exists('deleted_at', $subscriber) ||
             $subscriber['deleted_at'] !== null
@@ -97,11 +88,7 @@ class ReaderAccessService
     }
 
     /**
-     * Accept positive IDs supplied as integers or
-     * numeric strings by the database.
-     *
-     * Reject invalid values instead of loosely casting
-     * strings such as "12abc" to integer 12.
+     * mn2bal IDs s7i7a aw numeric strings, bas mesh chi metel 12abc.
      */
     private function positiveId(mixed $value): ?int
     {

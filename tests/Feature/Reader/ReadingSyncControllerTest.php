@@ -17,8 +17,8 @@ class ReadingSyncControllerTest extends TestCase
     {
         parent::setUp();
 
-        // Temporary endpoint for testing request validation.
-        // It does not replace the actual registered API route.
+        // route temporary bas lal test
+        // mesh l real API
         Route::post(
             $this->testUrl,
             ReadingSyncController::class
@@ -48,7 +48,7 @@ class ReadingSyncControllerTest extends TestCase
 
     private function authenticateTestUser(): void
     {
-        // In-memory user, no real database account.
+        // fake user bel memory, mesh account 7a2i2i
         $this->actingAs(new GenericUser([
             'id' => 999,
             'name' => 'Test Reader',
@@ -80,8 +80,8 @@ class ReadingSyncControllerTest extends TestCase
 
     public function test_unauthenticated_request_is_forbidden(): void
     {
-        // This temporary route has no auth middleware.
-        // FormRequest authorization must reject the guest.
+        // hal test route bala auth middleware
+        // l FormRequest lezim yrefod guest
         $response = $this->postJson(
             $this->testUrl,
             $this->validBatch()
@@ -147,9 +147,7 @@ class ReadingSyncControllerTest extends TestCase
         ]);
     }
 
-    // ---------------------------------------------------------
-    // NEW TESTS: REAL REGISTERED API ENDPOINT
-    // ---------------------------------------------------------
+    // hon mnjarrib l real API endpoint
 
     public function test_real_api_rejects_unauthenticated_requests(): void
     {

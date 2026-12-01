@@ -8,16 +8,8 @@ use Illuminate\Http\JsonResponse;
 class ReaderRouteController extends Controller
 {
     /**
-     * Return the authenticated reader's assigned route.
-     *
-     * This endpoint remains disabled until:
-     * - Reader-role authentication is integrated.
-     * - Official database tables are available.
-     * - The reader's assigned route can be verified.
-     * - Subscriber data can be retrieved securely.
-     *
-     * Never expose subscriber information before
-     * authorization has been verified.
+     * hal API ba3do msakkar la ykoun l auth w l database ready.
+     * ma mnfarje data abl ma net2akkad men l reader.
      */
     public function __invoke(): JsonResponse
     {

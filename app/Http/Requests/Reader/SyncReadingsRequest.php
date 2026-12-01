@@ -7,10 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class SyncReadingsRequest extends FormRequest
 {
     /**
-     * Authentication is required.
-     *
-     * Reader roles and route ownership will be enforced
-     * when the team's security layer is integrated.
+     * hon l auth daroure; l reader role w route checks ba3don pending integration.
      */
     public function authorize(): bool
     {
@@ -18,11 +15,7 @@ class SyncReadingsRequest extends FormRequest
     }
 
     /**
-     * Validate offline reading batches.
-     *
-     * Every batch belongs to one billing period.
-     * The server must verify that this period exists
-     * and is open before saving any readings.
+     * mnetsakkad men l batch w eno l billing period maftou7a abel l save.
      */
     public function rules(): array
     {

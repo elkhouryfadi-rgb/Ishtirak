@@ -7,17 +7,8 @@ use InvalidArgumentException;
 class ReadingSyncService
 {
     /**
-     * Check whether a billing period is available
-     * for creating new meter readings.
-     *
-     * The caller supplies period information retrieved
-     * from the database.
-     *
-     * This method does not query or modify the database.
-     *
-     * Important:
-     * Already-saved UUID retries must be checked before
-     * rejecting new readings for a billed period.
+     * mncheck iza l period maftou7a; l data byejina men l DB.
+     * nafs l UUID retry lezim nchecko abel ma nrefod billed period.
      */
     public function classifyBillingPeriod(
         string $requestedPeriod,
@@ -91,11 +82,8 @@ class ReadingSyncService
     }
 
     /**
-     * Decide how the server should handle a reading.
-     *
-     * This method does not access or modify the database.
-     * Later, the backend will supply existing database
-     * records before calling this method.
+     * hon mn2arrer iza l reading new, duplicate aw conflict.
+     * l existing records byejouna men l backend; hon ma fi DB changes.
      */
     public function classifyReading(
         array $incoming,
@@ -159,10 +147,7 @@ class ReadingSyncService
     }
 
     /**
-     * Confirm that a retried UUID refers to the same reading.
-     *
-     * Reusing an existing UUID with different reading values
-     * must never silently overwrite server data.
+     * nafs l UUID ma lezim yghayyer reading already saved.
      */
     private function matchesExistingReading(
         array $incoming,
@@ -198,9 +183,7 @@ class ReadingSyncService
     }
 
     /**
-     * Compare meter values as integer tenths.
-     *
-     * 1320 and 1320.0 should be considered equal.
+     * mn2aren bel tenths: 1320 w 1320.0 nafs l value.
      */
     private function toTenths(
         int|float|string $value

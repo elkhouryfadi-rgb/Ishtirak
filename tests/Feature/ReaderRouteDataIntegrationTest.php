@@ -21,8 +21,7 @@ class ReaderRouteDataIntegrationTest extends TestCase
     }
 
     /**
-     * Never allow these integration tests to run
-     * against MySQL or a persistent database.
+     * hayde l tests bas SQLite bel memory, mesh 3al MySQL.
      */
     private function verifySafeDatabase(): void
     {
@@ -39,10 +38,7 @@ class ReaderRouteDataIntegrationTest extends TestCase
     }
 
     /**
-     * Create only the tables and columns required
-     * for our isolated Reader Route tests.
-     *
-     * Names match Mira's proposed SQL schema.
+     * mn3mel tables temporary metel schema Mira lal reader tests.
      */
     private function createTestTables(): void
     {
@@ -84,11 +80,7 @@ class ReaderRouteDataIntegrationTest extends TestCase
     }
 
     /**
-     * Create fictional data inside SQLite memory.
-     *
-     * Reader 10 owns Route A.
-     * Reader 99 owns Route B.
-     * Reader 12 owns an empty route.
+     * test data fake: reader 10 route A, reader 99 route B, w reader 12 empty route.
      */
     private function insertTestData(): void
     {
@@ -226,7 +218,7 @@ class ReaderRouteDataIntegrationTest extends TestCase
 
         $this->assertSame([25, 26], $ids);
 
-        // Never include private contact information.
+        // ma mnfarje phone aw private info lal reader
         foreach ($result['subscribers'] as $subscriber) {
             $this->assertArrayNotHasKey('phone', $subscriber);
             $this->assertArrayNotHasKey(
@@ -247,19 +239,19 @@ class ReaderRouteDataIntegrationTest extends TestCase
         $subscribers = collect($result['subscribers'])
             ->keyBy('id');
 
-        // September = 1200.0
-        // October = 1250.5
-        // November = 1300.0
+        // Sep: 1200.0
+        // Oct: 1250.5
+        // Nov: 1300.0
         //
-        // November is the open period, so October's
-        // value must be used as the previous reading.
+        // Nov open, fa previous value men Oct
+
         $this->assertSame(
             '1250.5',
             $subscribers->get(25)['previous']
         );
 
-        // Subscriber 26 has no earlier reading.
-        // Its initial meter reading must be used.
+        // subscriber 26 ma 3ando reading abel
+        // mnesta3mel initial reading
         $this->assertSame(
             '500.0',
             $subscribers->get(26)['previous']

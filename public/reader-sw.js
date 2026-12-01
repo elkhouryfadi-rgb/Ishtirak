@@ -1,14 +1,14 @@
 
 "use strict";
 
-// Ishtirak Mobile Reader
-// Offline application shell - demo version
+// mobile reader
+// demo offline shell
 
 const CACHE_NAME = "ishtirak-reader-shell-v1";
 const CACHE_PREFIX = "ishtirak-reader-shell-";
 const READER_PAGE = "/reader";
 
-// Install the service worker and save the demo page.
+// mncache l demo page la teftah offline
 self.addEventListener("install", (event) => {
     event.waitUntil(
         (async () => {
@@ -21,7 +21,7 @@ self.addEventListener("install", (event) => {
     );
 });
 
-// Remove old versions of our application cache.
+// mnemsa7 old cache
 self.addEventListener("activate", (event) => {
     event.waitUntil(
         (async () => {
@@ -41,8 +41,8 @@ self.addEventListener("activate", (event) => {
     );
 });
 
-// Load the newest demo page when online.
-// If the network fails, use the saved copy.
+// online mnjib a5er version
+// offline mnesta3mel l saved copy
 self.addEventListener("fetch", (event) => {
     const request = event.request;
     const url = new URL(request.url);

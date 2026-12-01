@@ -47,9 +47,7 @@ class ReadingSyncServiceTest extends TestCase
         ], $changes);
     }
 
-    // ---------------------------------------------------------
-    // EXISTING TESTS: READING DUPLICATES AND CONFLICTS
-    // ---------------------------------------------------------
+    // tests lal duplicate w conflict
 
     public function test_new_reading_is_ready_to_create(): void
     {
@@ -245,9 +243,7 @@ class ReadingSyncServiceTest extends TestCase
         $this->assertSame('ALREADY_RECEIVED', $result['code']);
     }
 
-    // ---------------------------------------------------------
-    // NEW TESTS: BILLING PERIOD PROTECTION
-    // ---------------------------------------------------------
+    // tests la period protection
 
     public function test_open_billing_period_is_ready(): void
     {

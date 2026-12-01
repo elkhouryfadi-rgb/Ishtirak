@@ -7,13 +7,8 @@ use InvalidArgumentException;
 class ReaderRouteService
 {
     /**
-     * Prepare an assigned route for offline use.
-     *
-     * The caller must first verify that the authenticated
-     * reader is allowed to access this route.
-     *
-     * This method only formats supplied data.
-     * It does not query or modify the database.
+     * hon mnratteb data l route lal offline.
+     * l access check byesir abel; hon ma mn2arreb 3al DB.
      */
     public function prepareRoute(
         int $routeId,
@@ -45,8 +40,8 @@ class ReaderRouteService
                 );
             }
 
-            // Fixed-billing subscribers do not need
-            // monthly meter readings.
+            // fixed billing ma byefout bel readings
+
             if (
                 ($subscriber['billing_type'] ?? null) !== 'metered'
             ) {
@@ -109,11 +104,8 @@ class ReaderRouteService
     }
 
     /**
-     * Validate and format one-decimal meter values.
-     *
-     * The backend will calculate previous_value from
-     * the last valid reading or the initial reading
-     * before calling this service.
+     * mnzabbet l meter value 3a ra2em wa7ad ba3d l decimal.
+     * previous_value byejina men l backend.
      */
     private function formatMeterValue(
         int|float|string $value

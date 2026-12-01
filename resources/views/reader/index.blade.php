@@ -294,7 +294,7 @@
             padding: 2px 4px 13px;
         }
 
-        /* Pending sync review: readonly queue backed by existing IndexedDB. */
+        /* hon l pending queue men nafs l IndexedDB */
         .queue-open {
             display: flex;
             align-items: center;
@@ -736,7 +736,7 @@
 
             <div id="pending-list" aria-live="polite"></div>
 
-            <!-- Demo-only controls. The real sync action remains disabled. -->
+            <!-- sync ba3do off bel demo -->
             <button class="primary-button" id="sync-readings-button"
                     type="button" disabled>
                 Sync readings (not connected)
@@ -883,7 +883,7 @@
 <script>
     "use strict";
 
-    // DEMO DATA: replaced with API-01 when backend is ready.
+    // hayde demo data, ba3den mnjiba men l API
     const subscribers = [
         {
             id: 1,
@@ -935,7 +935,7 @@
 
 
 
-    // hon mnefta7 l database lal readings offline
+    // hon mnefta7 l DB lal readings offline
     function openDatabase() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) {
@@ -1014,18 +1014,16 @@
     }
 
     function pendingEntries() {
-        // Use the same IndexedDB records as the reading form; no second store.
+        // nafs l IndexedDB, ma 3anna store tene
         return subscribers
             .map(subscriber => ({ subscriber, reading: getReading(subscriber.id) }))
             .filter(entry => entry.reading && entry.reading.sync_status === "pending");
     }
 
-    // ---------------------------------------------------------
-    // API BATCH PREVIEW ONLY: NO NETWORK REQUEST OR STATUS CHANGES
-    // ---------------------------------------------------------
+    // hon preview lal batch bas, ma fi API request
 
     function preparePendingSyncBatch() {
-        // Always use the full pending queue, regardless of the screen filter.
+        // l batch men kel l pending, mesh bas l filtered
         const entries = pendingEntries();
 
         if (!entries.length) {
@@ -1109,9 +1107,7 @@
         }
     }
 
-    // ---------------------------------------------------------
-    // CONNECTION & PROGRESS
-    // ---------------------------------------------------------
+    // connection w progress
 
     function updateConnection() {
         const status = element("connection-status");
@@ -1171,9 +1167,7 @@
         );
     }
 
-    // ---------------------------------------------------------
-    // SUBSCRIBER CARDS
-    // ---------------------------------------------------------
+    // subscriber cards
 
     function createSubscriberCard(subscriber) {
         const reading = getReading(subscriber.id);
@@ -1239,9 +1233,7 @@
         });
     }
 
-    // ---------------------------------------------------------
-    // PENDING SYNC: REVIEW ONLY (NO SERVER REQUESTS)
-    // ---------------------------------------------------------
+    // pending sync preview bas, ma fi send
 
     function appendText(parent, className, value, tag = "div") {
         const item = document.createElement(tag);
@@ -1308,7 +1300,7 @@
         const entries = pendingEntries();
         const flagged = entries.filter(entry => entry.reading.is_flagged);
 
-        // A previous preview must never represent edited readings as current.
+        // iza tghayyar chi, mn3id l preview
         hide("sync-preview-message");
         hide("sync-preview-details");
         element("sync-preview-details").open = false;
@@ -1356,9 +1348,7 @@
         window.scrollTo(0, 0);
     }
 
-    // ---------------------------------------------------------
-    // SCREEN NAVIGATION
-    // ---------------------------------------------------------
+    // screen navigation
 
     function openDashboard() {
         selectedSubscriber = null;
@@ -1422,9 +1412,7 @@
         window.scrollTo(0, 0);
     }
 
-    // ---------------------------------------------------------
-    // READING VALIDATION
-    // ---------------------------------------------------------
+    // mncheck l reading abel l save
 
     function updateConsumption() {
         if (!selectedSubscriber) return;
@@ -1557,9 +1545,7 @@
         }
     }
 
-    // ---------------------------------------------------------
-    // SERVICE WORKER: OFFLINE PAGE REOPENING
-    // ---------------------------------------------------------
+    // service worker la teftah l page offline
 
     async function registerOfflineSupport() {
         const indicator = element("offline-ready-status");
@@ -1601,9 +1587,7 @@
         }
     }
 
-    // ---------------------------------------------------------
-    // START APPLICATION
-    // ---------------------------------------------------------
+    // hon mnballesh l app
 
     async function initialize() {
         updateConnection();

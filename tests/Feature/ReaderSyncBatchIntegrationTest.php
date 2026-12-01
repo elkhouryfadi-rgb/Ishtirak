@@ -11,10 +11,7 @@ use Tests\TestCase;
 class ReaderSyncBatchIntegrationTest extends TestCase
 {
     /**
-     * Confirm tests use only temporary SQLite.
-     *
-     * Never create test tables in the existing MySQL
-     * database.
+     * l tests 3a SQLite temporary, ma mn2arreb 3al local MySQL.
      */
     private function verifySafeDatabase(): void
     {
@@ -44,10 +41,7 @@ class ReaderSyncBatchIntegrationTest extends TestCase
     }
 
     /**
-     * Create temporary tables based on the relevant
-     * fields in Mira's proposed database schema.
-     *
-     * These tables exist only during testing.
+     * tables temporary b nafs fields l relevant men schema Mira.
      */
     private function createTestTables(): void
     {
@@ -96,12 +90,7 @@ class ReaderSyncBatchIntegrationTest extends TestCase
     }
 
     /**
-     * Prepare two routes:
-     * - Route A belongs to Reader 10.
-     * - Route B belongs to Reader 99.
-     *
-     * Three subscribers belong to Route A.
-     * One subscriber belongs to Route B.
+     * reader 10 3ando route A (3 subscribers), w reader 99 route B (1 subscriber).
      */
     private function insertTestData(): void
     {
@@ -170,7 +159,7 @@ class ReaderSyncBatchIntegrationTest extends TestCase
 
     private function prepareDatabase(): void
     {
-        // Check database safety before creating tables.
+        // mnetsakkad SQLite abel l tables
         $this->verifySafeDatabase();
 
         $this->createTestTables();
@@ -178,7 +167,7 @@ class ReaderSyncBatchIntegrationTest extends TestCase
     }
 
     /**
-     * Generate sample offline reading data.
+     * sample offline reading lal tests.
      */
     private function reading(
         int $subscriberId,
@@ -195,8 +184,7 @@ class ReaderSyncBatchIntegrationTest extends TestCase
     }
 
     /**
-     * Test 1:
-     * All readings are successfully saved.
+     * test 1: kel l readings bten7afaz.
      */
     public function test_batch_completes_when_all_readings_are_saved(): void
     {
@@ -267,10 +255,8 @@ class ReaderSyncBatchIntegrationTest extends TestCase
     }
 
     /**
-     * Test 2:
-     * Some readings succeed while others are rejected.
-     *
-     * The result must identify each reading separately.
+     * test 2: ba3d l readings btizbat w ba3da btitrafad.
+     * lezim result la kel reading.
      */
     public function test_batch_returns_partial_results_without_losing_successful_readings(): void
     {
@@ -286,8 +272,8 @@ class ReaderSyncBatchIntegrationTest extends TestCase
             '1320.0'
         );
 
-        // Simulate a reading that reached the server
-        // before the phone lost its confirmation.
+        // reading saved bas l phone ma woslo reply
+
         $first = $service->syncOne(
             10,
             '2026-11',
@@ -300,24 +286,24 @@ class ReaderSyncBatchIntegrationTest extends TestCase
         );
 
         $batch = [
-            // Already saved: should be a duplicate.
+            // saved abel, lezim duplicate
             $existing,
 
-            // Valid new reading: should be created.
+            // reading jdide sah, lezim created
             $this->reading(
                 26,
                 '123e4567-e89b-42d3-a456-426614174001',
                 '620.0'
             ),
 
-            // Another reader's subscriber: reject.
+            // subscriber mesh elo, reject
             $this->reading(
                 30,
                 '123e4567-e89b-42d3-a456-426614174002',
                 '150.0'
             ),
 
-            // Lower value without an explanation: reject.
+            // value a2al bala note, reject
             $this->reading(
                 27,
                 '123e4567-e89b-42d3-a456-426614174003',
@@ -376,8 +362,8 @@ class ReaderSyncBatchIntegrationTest extends TestCase
             $result['results'][3]['code']
         );
 
-        // Only the original reading and the new
-        // valid reading should exist.
+        // byeb2a bas l original w l reading jdide
+
         $this->assertSame(
             2,
             DB::table('readings')->count()
@@ -400,9 +386,7 @@ class ReaderSyncBatchIntegrationTest extends TestCase
     }
 
     /**
-     * Test 3:
-     * If the billing period is closed, every new
-     * reading must be rejected.
+     * test 3: iza l period billed, ma men2bal readings jdide.
      */
     public function test_batch_is_rejected_when_no_readings_can_be_saved(): void
     {
