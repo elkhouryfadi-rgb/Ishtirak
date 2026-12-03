@@ -45,7 +45,7 @@
             <tr class="row"><td>Fixed plan {{ $bill->amperage }}A (monthly flat amount)</td><td class="right">{{ $bill->fixed_charge }}</td></tr>
         @endif
 
-        @if (bccomp($bill->carried_balance, '0', 2) > 0)
+        @if (\Brick\Math\BigDecimal::of($bill->carried_balance)->isPositive())
             <tr class="row"><td>Unpaid from earlier months</td><td class="right">{{ $bill->carried_balance }}</td></tr>
         @endif
 
@@ -63,7 +63,7 @@
         @endforeach
 
         <tr class="total">
-            <td>{{ bccomp($bill->amount_paid, '0', 2) > 0 ? 'Left to pay' : 'Amount to pay' }}</td>
+            <td>{{ \Brick\Math\BigDecimal::of($bill->amount_paid)->isPositive() ? 'Left to pay' : 'Amount to pay' }}</td>
             <td class="right">{{ $bill->remaining() }} {{ $currency }}</td>
         </tr>
 

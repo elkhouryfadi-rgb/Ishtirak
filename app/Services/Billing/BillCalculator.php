@@ -39,6 +39,7 @@ class BillCalculator
     {
         $energy = $energy->toScale(2, RoundingMode::HalfUp);
         $fixed = $fixed->toScale(2, RoundingMode::HalfUp);
+        $carried = $carried->toScale(2, RoundingMode::HalfUp);
 
         return [
             'energy_charge' => (string) $energy,

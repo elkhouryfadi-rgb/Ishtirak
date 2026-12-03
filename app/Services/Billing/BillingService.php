@@ -18,14 +18,6 @@ class BillingService
     public function __construct(private readonly BillCalculator $calculator) {}
 
     /**
-     * Generate every bill for a period in ONE transaction (all or nothing).
-     *
-     * @return array{period: string, bills_created: int, skipped_missing_reading: int, total_billed: string, currency: string}
-     *
-     * @throws BillingException PERIOD_ALREADY_BILLED | MISSING_TARIFF | MISSING_READINGS
-     */
-
-    /**
      * Read-only summary shown before the run (no data is changed).
      *
      * @return array{subscribers: int, metered: int, readings_in: int, flagged: int, billable: int, missing_tariff: list<int>, missing_readings: array<int, string>}
@@ -52,6 +44,14 @@ class BillingService
             'missing_readings' => $missingReadings,
         ];
     }
+
+    /**
+     * Generate every bill for a period in ONE transaction (all or nothing).
+     *
+     * @return array{period: string, bills_created: int, skipped_missing_reading: int, total_billed: string, currency: string}
+     *
+     * @throws BillingException PERIOD_ALREADY_BILLED | MISSING_TARIFF | MISSING_READINGS
+     */
 
     public function generate(BillingPeriod $period, User $actor, bool $confirmMissing = false): array
     {

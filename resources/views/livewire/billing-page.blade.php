@@ -187,7 +187,7 @@
                                 <td class="num py-2.5 pr-3 text-right">{{ $bill->carried_balance }}</td>
                                 <td class="num py-2.5 pr-3 text-right font-bold">
                                     {{ $bill->total_due }}
-                                    @if (bccomp($bill->adjustment_total, '0', 2) !== 0)
+                                    @if (! \Brick\Math\BigDecimal::of($bill->adjustment_total)->isZero())
                                         <div class="text-xs font-normal text-warning">adj. {{ $bill->adjustment_total }}</div>
                                     @endif
                                 </td>

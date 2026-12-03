@@ -3,7 +3,7 @@
     $currency = $bill->billingPeriod->currency;
     $lbp = $payment->amountInLbp();
     $left = $payment->balanceAfter();
-    $cleared = bccomp($left, '0', 2) === 0;
+    $cleared = \Brick\Math\BigDecimal::of($left)->isZero();
 @endphp
 <!DOCTYPE html>
 <html lang="en">
