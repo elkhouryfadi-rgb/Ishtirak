@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0F172A">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="manifest" href="/reader.webmanifest">
     <title>Ishtirak | Mobile Reader</title>
 
@@ -98,6 +99,42 @@
             padding: 7px 10px;
             color: #CBD5E1;
             font-weight: 600;
+        }
+
+        .reader-header-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .reader-header-actions form {
+            margin: 0;
+        }
+
+        .topbar .reader-logout-button {
+            background: transparent;
+            border: 1px solid #64748B;
+            border-radius: 30px;
+            color: #F8FAFC;
+            padding: 7px 11px;
+            font: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .topbar .reader-logout-button:hover,
+        .topbar .reader-logout-button:focus-visible {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #F8FAFC;
+        }
+
+        @media (max-width: 420px) {
+            .reader-header-actions .demo-label {
+                display: none;
+            }
         }
 
         .eyebrow {
@@ -609,10 +646,16 @@
     <header class="header">
         <div class="topbar">
             <div class="brand">ishtirak<span>.</span></div>
-            <span class="demo-label">READER DEMO</span>
+            <div class="reader-header-actions">
+                <span class="demo-label">READER WORKSPACE</span>
+                <form id="reader-logout-form" method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="reader-logout-button">Log out</button>
+                </form>
+            </div>
         </div>
 
-        <div class="eyebrow">Your workspace · Route A</div>
+        <div class="eyebrow" id="reader-eyebrow">Loading route...</div>
 
         <h1 id="page-title">Ready for your round?</h1>
 
@@ -623,7 +666,38 @@
 
     <main>
 
-        <section id="dashboard-screen">
+        <section id="reader-local-protection-screen" class="hidden">
+            <div class="card">
+                <h2 id="reader-local-protection-title" style="font-size:20px;margin:0 0 10px">
+                    Protect your saved readings
+                </h2>
+                <p class="label" id="reader-local-protection-help" style="line-height:1.6">
+                    Use a private passphrase to encrypt readings stored on this device.
+                </p>
+                <form id="reader-local-protection-form" autocomplete="off">
+                    <label class="field-label" for="reader-local-phrase">Local reading passphrase (12+ characters)</label>
+                    <input id="reader-local-phrase" type="password" class="search-input"
+                           minlength="12" maxlength="128" required autocomplete="new-password">
+                    <div id="reader-local-confirm-area">
+                        <label class="field-label" for="reader-local-confirm">Confirm passphrase</label>
+                        <input id="reader-local-confirm" type="password" class="search-input"
+                               minlength="12" maxlength="128" autocomplete="new-password">
+                    </div>
+                    <button id="reader-local-protection-button" class="primary-button" type="submit">
+                        Protect and open readings
+                    </button>
+                </form>
+                <p id="reader-local-protection-message" class="label" role="status"
+                   aria-live="polite" style="line-height:1.6;margin-top:12px"></p>
+                <p class="hint" style="text-align:left">
+                    Keep this passphrase private. It is not your account password.
+                    A forgotten passphrase cannot be recovered from the browser.
+                    Never delete site storage while readings are pending.
+                </p>
+            </div>
+        </section>
+
+        <section id="dashboard-screen" class="hidden">
 
             <div id="connection-status" class="connection connection-online">
                 <span class="connection-dot"></span>
@@ -639,10 +713,10 @@
                 <div class="flex-between">
                     <div>
                         <div class="label">
-                            Route A · Monthly progress
+                            <span id="route-progress-label">Monthly progress</span>
                         </div>
                         <div class="big-number" id="progress-number">
-                            0 / 3
+                            0 / 0
                         </div>
                     </div>
 
@@ -656,15 +730,15 @@
                 </div>
 
                 <div class="label" id="remaining-text">
-                    3 subscribers remaining
+                    Loading subscribers...
                 </div>
 
-                <button class="primary-button" id="start-button" type="button">
+                <button class="primary-button" id="start-button" type="button" disabled>
                     Record a reading
                 </button>
             </div>
 
-            <button id="open-pending-button" class="queue-open" type="button">
+            <button id="open-pending-button" class="queue-open" type="button" disabled>
                 <span class="queue-open-copy">
                     <span class="queue-open-title" style="display:block">Pending sync</span>
                     <span class="queue-open-detail" style="display:block">
@@ -678,7 +752,7 @@
             <div class="section-heading">
                 <h2>My subscribers</h2>
                 <span class="label" id="subscriber-count">
-                    3 subscribers
+                    Loading subscribers...
                 </span>
             </div>
 
@@ -693,9 +767,79 @@
             <div id="subscriber-list"></div>
 
             <p class="hint">
-                Demo mode · Sample subscribers only<br>
-                Readings are stored on this device, not sent to the server.
+                Assigned route · Live subscriber data<br>
+                New readings are saved locally first. Select Sync to send them.
             </p>
+
+            <div class="card" id="offline-setup-card" style="margin-top:20px">
+                <h2 style="margin:0 0 10px;font-size:19px">Secure offline review</h2>
+                <p class="label" style="line-height:1.6">
+                    Protect a copy of your assigned route with a separate offline passphrase.
+                    You can review it without internet for up to 7 days.
+                </p>
+                <form id="offline-setup-form" autocomplete="off">
+                    <label class="field-label" for="offline-phrase" style="margin-top:15px">Offline passphrase (12+ characters)</label>
+                    <input class="search-input" type="password" id="offline-phrase"
+                           minlength="12" maxlength="128" required autocomplete="new-password">
+                    <label class="field-label" for="offline-phrase-confirm">Confirm offline passphrase</label>
+                    <input class="search-input" type="password" id="offline-phrase-confirm"
+                           minlength="12" maxlength="128" required autocomplete="new-password">
+                    <button class="primary-button" id="offline-enable-button" type="submit">
+                        Enable secure offline review
+                    </button>
+                </form>
+                <p class="label" id="offline-setup-message" role="status" aria-live="polite"
+                   style="line-height:1.6;margin-top:12px">
+                    Not configured on this device.
+                </p>
+                <p class="hint" style="text-align:left">
+                    Keep this passphrase private. If forgotten, your encrypted offline copy
+                    cannot be unlocked. Online readings remain unchanged.
+                </p>
+                <div id="offline-import-area" class="hidden"
+                     style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px">
+                    <h3 style="font-size:17px;margin:0 0 8px">Import saved offline readings</h3>
+                    <p class="label" style="line-height:1.6">
+                        Back online? Unlock your saved readings and add them to Pending sync.
+                        Nothing is sent to the server until you choose Sync.
+                    </p>
+                    <form id="offline-import-form" autocomplete="off">
+                        <label class="field-label" for="offline-import-phrase">
+                            Offline passphrase
+                        </label>
+                        <input class="search-input" type="password" id="offline-import-phrase"
+                               minlength="12" maxlength="128" required autocomplete="new-password">
+                        <button class="primary-button" id="offline-import-button" type="submit">
+                            Import into Pending sync
+                        </button>
+                    </form>
+                    <p class="label" id="offline-import-message" role="status" aria-live="polite"
+                       style="line-height:1.6;margin-top:12px">
+                        Encrypted copies are kept on this device as a recovery backup.
+                    </p>
+                </div>
+                <div id="offline-renew-area" class="hidden"
+                     style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px">
+                    <h3 style="font-size:17px;margin:0 0 8px">Renew offline access</h3>
+                    <p class="label" style="line-height:1.6">
+                        While signed in and online, renew the seven-day offline window.
+                        Your saved encrypted readings stay unchanged. If your assigned route
+                        or billing month changed, renewal will stop safely.
+                    </p>
+                    <form id="offline-renew-form" autocomplete="off">
+                        <label class="field-label" for="offline-renew-phrase">Offline passphrase</label>
+                        <input class="search-input" type="password" id="offline-renew-phrase"
+                               minlength="12" maxlength="128" required autocomplete="new-password">
+                        <button class="primary-button" id="offline-renew-button" type="submit">
+                            Renew 7-day offline access
+                        </button>
+                    </form>
+                    <p class="label" id="offline-renew-message" role="status" aria-live="polite"
+                       style="line-height:1.6;margin-top:12px">
+                        Renewal requires an active Reader session and your current offline passphrase.
+                    </p>
+                </div>
+            </div>
         </section>
 
         <section id="pending-screen" class="hidden">
@@ -712,8 +856,8 @@
                     </span>
                 </div>
                 <p class="queue-intro">
-                    Review everything saved on this device before it is sent.
-                    These readings have <strong>not</strong> reached the server.
+                    Review saved readings and retry those awaiting confirmation.
+                    These readings are awaiting server confirmation.
                 </p>
                 <div class="queue-stats">
                     <div class="queue-stat">
@@ -736,10 +880,10 @@
 
             <div id="pending-list" aria-live="polite"></div>
 
-            <!-- sync ba3do off bel demo -->
+            <!-- Manual synchronization with server confirmation -->
             <button class="primary-button" id="sync-readings-button"
                     type="button" disabled>
-                Sync readings (not connected)
+                No readings to sync
             </button>
 
             <button class="queue-edit" id="preview-sync-button"
@@ -754,20 +898,20 @@
             <details id="sync-preview-details" class="card hidden"
                      style="margin-top:13px">
                 <summary style="cursor:pointer;font-size:13px;font-weight:700">
-                    View prepared JSON (demo only)
+                    View prepared sync JSON
                 </summary>
                 <pre id="sync-preview-json" class="sync-preview-json"></pre>
             </details>
 
             <div class="message message-warning" role="note">
-                <strong>Sync is not connected yet.</strong>
-                Your readings will stay on this device. We will connect a secure
-                Laravel API in a later development step. Nothing is sent automatically.
+                <strong>Manual synchronization.</strong>
+                Pending readings stay on this device until confirmed by the server.
+                Synchronization starts only when you select Sync.
             </div>
 
             <p class="hint">
-                Demo mode · Sample subscribers only. No production data or
-                synchronization is used in this screen.
+                This queue belongs to your authenticated Reader account.
+                Server-confirmed readings are marked as synced.
             </p>
         </section>
 
@@ -868,8 +1012,8 @@
             </form>
 
             <p class="hint">
-                Local prototype · Readings remain pending until
-                we connect the real synchronization API.
+                Readings are saved on this device first. Open Pending sync to
+                send them when connected.
             </p>
         </section>
 
@@ -880,42 +1024,23 @@
     </main>
 </div>
 
+<script src="/reader-vault.js"></script>
+<script src="/reader-secure-local.js"></script>
 <script>
     "use strict";
 
-    // hayde demo data, ba3den mnjiba men l API
-    const subscribers = [
-        {
-            id: 1,
-            name: "Test Subscriber 001",
-            building: "Building A",
-            meter: "M-001",
-            previous: 1200.0
-        },
-        {
-            id: 2,
-            name: "Test Subscriber 002",
-            building: "Building A",
-            meter: "M-002",
-            previous: 985.0
-        },
-        {
-            id: 3,
-            name: "Test Subscriber 003",
-            building: "Building B",
-            meter: "M-003",
-            previous: 1540.0
-        }
-    ];
-
-    const today = new Date();
-    const period = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    const subscribers = [];
+    let period = null;
+    let authenticatedReaderId = null;
+    let assignedRouteName = null;
 
     let database = null;
+    let secureLocalSession = null;
     let savedReadings = new Map();
     let selectedSubscriber = null;
     let readingReturnScreen = "dashboard";
     let queueFilter = "all";
+    let syncInProgress = false;
 
     function element(id) {
         return document.getElementById(id);
@@ -944,17 +1069,21 @@
             }
 
             const request = indexedDB.open(
-                "ishtirak_reader_demo_v1",
-                1
+                "ishtirak_reader_live_v2_" + authenticatedReaderId,
+                2
             );
 
             request.onupgradeneeded = () => {
                 const db = request.result;
 
                 if (!db.objectStoreNames.contains("readings")) {
-                    db.createObjectStore("readings", {
-                        keyPath: "id"
-                    });
+                    db.createObjectStore("readings", { keyPath: "id" });
+                }
+                if (!db.objectStoreNames.contains("readings_protected")) {
+                    db.createObjectStore("readings_protected", { keyPath: "id" });
+                }
+                if (!db.objectStoreNames.contains("encryption_meta")) {
+                    db.createObjectStore("encryption_meta", { keyPath: "id" });
                 }
             };
 
@@ -963,50 +1092,88 @@
             request.onerror = () => reject(
                 request.error || new Error("Database could not open.")
             );
+            request.onblocked = () => reject(
+                new Error("Close other Reader tabs before upgrading local storage.")
+            );
         });
     }
 
-    function loadReadings() {
-        return new Promise((resolve, reject) => {
-            const transaction = database.transaction(
-                "readings",
-                "readonly"
-            );
-
-            const request = transaction
-                .objectStore("readings")
-                .getAll();
-
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+    // hon l readings byedallo encrypted, l key bel memory bas
+    async function storeReading(reading) {
+        if (!database || !secureLocalSession) {
+            throw new Error("Unlock protected local storage before saving.");
+        }
+        await ReaderSecureLocal.put(database, secureLocalSession, reading);
     }
 
-    function storeReading(reading) {
-        return new Promise((resolve, reject) => {
-            const transaction = database.transaction(
-                "readings",
-                "readwrite"
-            );
+    async function unlockProtectedReadings(event) {
+        event.preventDefault();
+        const button = element("reader-local-protection-button");
+        const phraseField = element("reader-local-phrase");
+        const confirmation = element("reader-local-confirm");
+        const message = element("reader-local-protection-message");
+        const phrase = phraseField.value;
+        phraseField.value = "";
+        button.disabled = true;
+        try {
+            if (!database || !authenticatedReaderId) {
+                throw new Error("Sign in and load your Reader route before unlocking.");
+            }
+            const hasProtection = !!(await ReaderSecureLocal.metadata(database));
+            if (!hasProtection && phrase !== confirmation.value) {
+                throw new Error("Passphrases do not match. Nothing changed.");
+            }
+            const session = hasProtection
+                ? await ReaderSecureLocal.unlock(database, authenticatedReaderId, phrase)
+                : await ReaderSecureLocal.migrate(database, authenticatedReaderId, phrase);
+            secureLocalSession = session;
+            savedReadings = new Map(session.readings
+                .filter(reading =>
+                    reading.reader_id === authenticatedReaderId &&
+                    reading.period === period &&
+                    subscribers.some(item => item.id === reading.subscriber_id) &&
+                    reading.id === readingKey(reading.subscriber_id))
+                .map(reading => [reading.id, reading]));
+            hide("reader-local-protection-screen");
+            element("start-button").disabled = subscribers.length === 0;
+            element("open-pending-button").disabled = false;
+            openDashboard();
+            await refreshSecureOfflineSetup();
+        } catch (error) {
+            secureLocalSession = null;
+            message.textContent = error?.message || "Unable to unlock readings. No data was changed.";
+        } finally {
+            phraseField.value = "";
+            confirmation.value = "";
+            button.disabled = false;
+        }
+    }
 
-            transaction
-                .objectStore("readings")
-                .put(reading);
-
-            transaction.oncomplete = () => resolve();
-
-            transaction.onerror = () => reject(
-                transaction.error || new Error("Saving failed.")
-            );
-
-            transaction.onabort = () => reject(
-                transaction.error || new Error("Saving was cancelled.")
-            );
-        });
+    async function displayLocalProtectionPrompt() {
+        if (!window.ReaderSecureLocal?.supported()) {
+            throw new Error("Secure local encryption is not available in this browser.");
+        }
+        const protectedAlready = !!(await ReaderSecureLocal.metadata(database));
+        element("reader-local-protection-title").textContent = protectedAlready
+            ? "Unlock your saved readings"
+            : "Protect your saved readings";
+        element("reader-local-protection-help").textContent = protectedAlready
+            ? "Enter your local reading passphrase to open saved readings on this device."
+            : "Your existing readings will be encrypted and verified before old local copies are removed. Use a private passphrase of at least 12 characters.";
+        element("reader-local-confirm-area").classList.toggle("hidden", protectedAlready);
+        element("reader-local-confirm").required = !protectedAlready;
+        element("reader-local-protection-button").textContent = protectedAlready
+            ? "Unlock saved readings"
+            : "Protect and open readings";
+        element("reader-local-protection-message").textContent = "";
+        hide("dashboard-screen");
+        hide("pending-screen");
+        hide("reading-screen");
+        show("reader-local-protection-screen");
     }
 
     function readingKey(subscriberId) {
-        return `${period}:${subscriberId}`;
+        return `${authenticatedReaderId}:${period}:${subscriberId}`;
     }
 
     function getReading(subscriberId) {
@@ -1020,11 +1187,17 @@
             .filter(entry => entry.reading && entry.reading.sync_status === "pending");
     }
 
+    // iza conflict m2akkad, ma mn3id sync
+    function retryablePendingEntries() {
+        return pendingEntries().filter(({ reading }) =>
+            reading.sync_error !== "SUBSCRIBER_PERIOD_CONFLICT"
+        );
+    }
+
     // hon preview lal batch bas, ma fi API request
 
-    function preparePendingSyncBatch() {
-        // l batch men kel l pending, mesh bas l filtered
-        const entries = pendingEntries();
+    function preparePendingSyncBatch(entries = pendingEntries()) {
+        // Prepare only the supplied batch.
 
         if (!entries.length) {
             throw new Error("There are no pending readings to preview.");
@@ -1082,6 +1255,228 @@
         return { period, readings };
     }
 
+    async function syncPendingReadings() {
+        if (syncInProgress) return;
+
+        const display = (text, isError = false) => {
+            const message = element("sync-preview-message");
+            message.className = isError
+                ? "message message-error"
+                : "message message-success";
+            message.textContent = text;
+        };
+
+        if (!database || !authenticatedReaderId || !period) {
+            display("Load your assigned route before syncing.", true);
+            return;
+        }
+
+        const entries = retryablePendingEntries();
+
+        if (!entries.length) {
+            display(
+                pendingEntries().length
+                    ? "The remaining reading has a server conflict. Do not retry; contact the office to review it. Your local encrypted copy is preserved."
+                    : "There are no pending readings to synchronize.",
+                pendingEntries().length > 0
+            );
+            return;
+        }
+
+        const csrfToken =
+            document.querySelector('meta[name="csrf-token"]')?.content;
+
+        if (!csrfToken || csrfToken.includes("{{")) {
+            display(
+                "Security token unavailable. Reload the page while online.",
+                true
+            );
+            return;
+        }
+
+        syncInProgress = true;
+        let failure = null;
+        let serverRejections = 0;
+
+        try {
+            renderPending();
+
+            for (let offset = 0; offset < entries.length; offset += 50) {
+                const batch = entries.slice(offset, offset + 50);
+                const payload = preparePendingSyncBatch(batch);
+
+                // Preserve uncertain delivery before sending.
+                // Never permit edits under a possibly delivered UUID.
+                for (const { reading } of batch) {
+                    const current = getReading(reading.subscriber_id);
+
+                    if (
+                        !current ||
+                        current.client_uuid !== reading.client_uuid ||
+                        current.sync_status !== "pending"
+                    ) {
+                        throw new Error(
+                            "A local reading changed. Reopen the queue and retry."
+                        );
+                    }
+
+                    const attempted = {
+                        ...current,
+                        sync_attempted: true,
+                        sync_error: null
+                    };
+
+                    await storeReading(attempted);
+                    savedReadings.set(attempted.id, attempted);
+                }
+
+                const response = await fetch(
+                    "/api/reader/readings/sync",
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        cache: "no-store",
+                        headers: {
+                            "Accept": "application/json",
+                            "Content-Type": "application/json",
+                            "X-CSRF-TOKEN": csrfToken
+                        },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                if (!response.ok) {
+                    if ([401, 403, 419].includes(response.status)) {
+                        throw new Error(
+                            "Your session is no longer authorized. Sign in again before retrying."
+                        );
+                    }
+
+                    throw new Error(
+                        `Server returned HTTP ${response.status}.`
+                    );
+                }
+
+                const data = await response.json();
+
+                if (
+                    !data ||
+                    !["completed", "partial", "rejected"].includes(data.status) ||
+                    data.total !== batch.length ||
+                    !Array.isArray(data.results) ||
+                    data.results.length !== batch.length
+                ) {
+                    throw new Error(
+                        "Unexpected server response. Readings remain available for retry."
+                    );
+                }
+
+                const byUuid = new Map();
+
+                const outgoingUuids = new Set(
+                    payload.readings.map(item => item.client_uuid)
+                );
+
+                for (const result of data.results) {
+                    if (
+                        !result ||
+                        !outgoingUuids.has(result.client_uuid) ||
+                        !["created", "duplicate", "rejected"].includes(result.status) ||
+                        byUuid.has(result.client_uuid)
+                    ) {
+                        throw new Error(
+                            "Server confirmation could not be verified. Retry safely."
+                        );
+                    }
+
+                    byUuid.set(result.client_uuid, result);
+                }
+
+                // Store acknowledgements individually.
+                // Only created or duplicate means confirmed.
+                for (const { reading } of batch) {
+                    const result = byUuid.get(reading.client_uuid);
+                    const current = getReading(reading.subscriber_id);
+
+                    if (
+                        !result ||
+                        !current ||
+                        current.client_uuid !== reading.client_uuid
+                    ) {
+                        throw new Error(
+                            "A reading confirmation could not be matched. Retry safely."
+                        );
+                    }
+
+                    const confirmed =
+                        result.status === "created" ||
+                        result.status === "duplicate";
+
+                    const updated = confirmed
+                        ? {
+                            ...current,
+                            sync_status: "synced",
+                            sync_attempted: true,
+                            sync_error: null,
+                            synced_at: new Date().toISOString()
+                        }
+                        : {
+                            ...current,
+                            sync_status: "pending",
+                            sync_attempted: result.retryable === true,
+                            sync_error: typeof result.code === "string"
+                                ? result.code
+                                : "REJECTED"
+                        };
+
+                    await storeReading(updated);
+                    savedReadings.set(updated.id, updated);
+
+                    if (!confirmed) {
+                        serverRejections++;
+                    }
+                }
+            }
+        } catch (error) {
+            console.error("Reader sync failed:", error);
+
+            failure = error instanceof Error
+                ? error.message
+                : "Unexpected synchronization failure.";
+        } finally {
+            syncInProgress = false;
+
+            renderPending();
+            updateProgress();
+            renderSubscribers();
+
+            const confirmed = entries.filter(({ reading }) =>
+                getReading(reading.subscriber_id)?.sync_status === "synced"
+            ).length;
+
+            const remaining = entries.length - confirmed;
+
+            if (failure) {
+                display(
+                    `Sync interrupted: ${failure} ${confirmed} confirmed; ` +
+                    `${remaining} still pending. Some requests may have ` +
+                    "reached the server. Retry pending readings using the same IDs.",
+                    true
+                );
+            } else if (serverRejections > 0) {
+                display(
+                    `${confirmed} reading(s) confirmed; ${remaining} ` +
+                    "still pending. Review server errors before retrying.",
+                    true
+                );
+            } else {
+                display(
+                    `${confirmed} reading(s) confirmed by the server. ` +
+                    "No pending readings remain."
+                );
+            }
+        }
+    }
     function previewSyncBatch() {
         const message = element("sync-preview-message");
         const details = element("sync-preview-details");
@@ -1090,14 +1485,17 @@
         details.open = false;
 
         try {
-            const payload = preparePendingSyncBatch();
+            const totalPending = retryablePendingEntries().length;
+            const payload = preparePendingSyncBatch(
+                retryablePendingEntries().slice(0, 50)
+            );
 
             element("sync-preview-json").textContent =
                 JSON.stringify(payload, null, 2);
 
             message.className = "message message-success";
             message.textContent =
-                `${payload.readings.length} pending reading(s) prepared for ${payload.period}. ` +
+                `Previewing ${payload.readings.length} of ${totalPending} pending reading(s) for ${payload.period}. ` +
                 "Preview only: nothing was sent, and every reading is still pending.";
 
             show("sync-preview-details");
@@ -1116,11 +1514,15 @@
         if (navigator.onLine) {
             status.className = "connection connection-online";
             text.textContent =
-                "Browser online · Local demo (no server sync)";
+                authenticatedReaderId
+                    ? "Online · Assigned route loaded"
+                    : "Online · Connecting to assigned route";
         } else {
             status.className = "connection connection-offline";
             text.textContent =
-                "Offline detected · Readings can still be saved locally";
+                authenticatedReaderId
+                    ? "Offline · Keep this page open to save readings"
+                    : "Offline · Reconnect to load your route";
         }
     }
 
@@ -1136,7 +1538,7 @@
             `${completed} / ${total}`;
 
         element("progress-fill").style.width =
-            `${(completed / total) * 100}%`;
+            `${total ? (completed / total) * 100 : 0}%`;
 
         element("remaining-text").textContent =
             remaining === 0
@@ -1148,7 +1550,7 @@
         badge.textContent = completed === 0
             ? "Not started"
             : remaining === 0
-                ? "Saved locally"
+                ? "Readings recorded"
                 : "In progress";
 
         badge.className = completed === total
@@ -1192,9 +1594,17 @@
 
         const badge = document.createElement("span");
         badge.className = "badge badge-pending";
-        badge.textContent = reading
-            ? "Pending sync"
-            : "Needs reading";
+        badge.textContent = !reading
+            ? "Needs reading"
+            : reading.sync_status === "synced"
+                ? "Synced"
+                : reading.sync_attempted
+                    ? "Retry sync"
+                    : "Pending sync";
+
+        badge.className = reading?.sync_status === "synced"
+            ? "badge badge-saved"
+            : "badge badge-pending";
 
         button.append(info, badge);
 
@@ -1254,9 +1664,10 @@
         appendText(identity, "subscriber-location",
             `${subscriber.building} · Meter ${subscriber.meter}`);
         top.append(identity);
+        const needsAttention = reading.is_flagged || Boolean(reading.sync_error);
         appendText(top,
-            reading.is_flagged ? "badge badge-attention" : "badge badge-pending",
-            reading.is_flagged ? "Needs attention" : "Pending sync", "span");
+            needsAttention ? "badge badge-attention" : "badge badge-pending",
+            needsAttention ? "Needs attention" : "Pending sync", "span");
         card.append(top);
 
         const measures = document.createElement("div");
@@ -1287,28 +1698,70 @@
                 `Lower than previous reading · Note: ${reading.note || "Explanation missing"}`);
         }
 
+        if (reading.sync_error) {
+            appendText(
+                card,
+                "queue-note",
+                `Server response: ${reading.sync_error}`
+            );
+        } else if (reading.sync_attempted) {
+            appendText(
+                card,
+                "queue-note",
+                "Previous delivery is uncertain. Retry before editing."
+            );
+        }
+
         const edit = document.createElement("button");
         edit.type = "button";
         edit.className = "queue-edit";
-        edit.textContent = "Review or edit local reading →";
-        edit.addEventListener("click", () => openReading(subscriber, "pending"));
+        if (reading.sync_error === "SUBSCRIBER_PERIOD_CONFLICT") {
+            edit.textContent = "Server conflict · Contact office for review";
+            edit.disabled = true;
+        } else {
+            edit.textContent = "Review or edit local reading →";
+            edit.addEventListener("click", () => openReading(subscriber, "pending"));
+        }
         card.append(edit);
         return card;
     }
 
     function renderPending() {
         const entries = pendingEntries();
-        const flagged = entries.filter(entry => entry.reading.is_flagged);
+        const retryable = retryablePendingEntries();
+        const flagged = entries.filter(entry =>
+            entry.reading.is_flagged || Boolean(entry.reading.sync_error)
+        );
+
+        const syncButton = element("sync-readings-button");
+
+        syncButton.disabled =
+            syncInProgress ||
+            retryable.length === 0 ||
+            !authenticatedReaderId ||
+            !database;
+
+        syncButton.textContent = syncInProgress
+            ? "Synchronizing..."
+            : retryable.length > 0
+                ? `Sync ${retryable.length} pending reading(s)`
+                : entries.length > 0
+                    ? "Server conflict · Needs review"
+                    : "No readings to sync";
 
         // iza tghayyar chi, mn3id l preview
         hide("sync-preview-message");
         hide("sync-preview-details");
         element("sync-preview-details").open = false;
-        element("preview-sync-button").disabled = entries.length === 0;
+        element("preview-sync-button").disabled = retryable.length === 0;
 
-        element("queue-count").textContent = String(entries.length);
+        element("queue-count").textContent = String(retryable.length);
         element("queue-attention-count").textContent = String(flagged.length);
-        element("queue-total-badge").textContent = `${entries.length} to send`;
+        element("queue-total-badge").textContent = retryable.length
+            ? `${retryable.length} to send`
+            : entries.length
+                ? `${entries.length} needs review`
+                : "0 to send";
 
         element("queue-filter-all").setAttribute(
             "aria-pressed", String(queueFilter === "all")
@@ -1401,10 +1854,21 @@
         element("reading-note").value =
             existing ? existing.note : "";
 
+        const locked = existing?.sync_status === "synced" ||
+            existing?.sync_attempted === true;
+
         element("save-button").textContent =
-            existing
-                ? "Update local reading"
-                : "Save reading on this device";
+            existing?.sync_status === "synced"
+                ? "Already synced to server"
+                : existing?.sync_attempted
+                    ? "Retry synchronization before editing"
+                    : existing
+                        ? "Update local reading"
+                        : "Save reading on this device";
+
+        element("save-button").disabled = locked;
+        element("current-reading").readOnly = locked;
+        element("reading-note").readOnly = locked;
 
         hide("form-message");
 
@@ -1453,6 +1917,11 @@
         event.preventDefault();
         hide("form-message");
 
+        if (syncInProgress) {
+            showFormError("Synchronization is running. Try again when it finishes.");
+            return;
+        }
+
         if (!selectedSubscriber) return;
 
         const raw = element("current-reading").value.trim();
@@ -1472,6 +1941,11 @@
 
         const isLower = value < selectedSubscriber.previous;
 
+        if (note.length > 255) {
+            showFormError("The explanation must not exceed 255 characters.");
+            return;
+        }
+
         if (isLower && !note) {
             showFormError(
                 "This reading is lower than the previous one. An explanation is required."
@@ -1488,6 +1962,16 @@
 
         const oldReading = getReading(selectedSubscriber.id);
 
+        if (oldReading?.sync_status === "synced") {
+            showFormError("This reading is confirmed on the server and cannot be edited locally.");
+            return;
+        }
+
+        if (oldReading?.sync_attempted === true) {
+            showFormError("This reading may have reached the server. Retry synchronization before editing.");
+            return;
+        }
+
         if (!oldReading && !window.crypto?.randomUUID) {
             showFormError(
                 "Secure ID generation is unavailable. The reading was not saved."
@@ -1497,6 +1981,7 @@
 
         const reading = {
             id: readingKey(selectedSubscriber.id),
+            reader_id: authenticatedReaderId,
             client_uuid:
                 oldReading?.client_uuid || crypto.randomUUID(),
             subscriber_id: selectedSubscriber.id,
@@ -1545,6 +2030,245 @@
         }
     }
 
+    function importedReadingMatches(existing, entry) {
+        return existing && existing.id === entry.id &&
+            existing.client_uuid === entry.client_uuid &&
+            existing.reader_id === entry.reader_id &&
+            existing.subscriber_id === entry.subscriber_id &&
+            existing.period === entry.period &&
+            existing.previous_value === entry.previous_value &&
+            existing.current_value === entry.current_value &&
+            existing.consumption_kwh === entry.consumption_kwh &&
+            existing.is_flagged === entry.is_flagged &&
+            existing.note === entry.note &&
+            existing.recorded_at === entry.recorded_at &&
+            ["pending", "synced"].includes(existing.sync_status);
+    }
+
+    function verifyOfflineImport(session, entries, live) {
+        if (session.reader_id !== authenticatedReaderId ||
+            session.period !== period ||
+            session.snapshot.route_name !== assignedRouteName ||
+            live.reader_id !== authenticatedReaderId ||
+            live.period !== period ||
+            live.route?.name !== assignedRouteName ||
+            !Array.isArray(live.subscribers)) {
+            throw new Error("Route or billing period changed. Import stopped; encrypted copies preserved.");
+        }
+        const current = new Map(live.subscribers.map(item => [item.id, item]));
+        if (current.size !== live.subscribers.length) {
+            throw new Error("Duplicate subscribers in live route. Import stopped.");
+        }
+        const seenIds = new Set();
+        const seenUuids = new Set();
+        return entries.map(entry => {
+            const original = session.snapshot.subscribers.find(item => item.id === entry.subscriber_id);
+            const assigned = subscribers.find(item => item.id === entry.subscriber_id);
+            const latest = current.get(entry.subscriber_id);
+            if (!original || !assigned || !latest ||
+                original.meter !== assigned.meter ||
+                original.previous !== assigned.previous ||
+                latest.meter !== original.meter ||
+                Number(latest.previous) !== original.previous ||
+                entry.id !== readingKey(entry.subscriber_id) ||
+                entry.reader_id !== authenticatedReaderId ||
+                entry.period !== period ||
+                typeof entry.client_uuid !== "string" ||
+                !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(entry.client_uuid) ||
+                !Number.isFinite(entry.current_value) ||
+                !Number.isInteger(entry.current_value * 10) ||
+                entry.current_value < 0 || entry.current_value > 9999999.9 ||
+                entry.previous_value !== original.previous ||
+                entry.consumption_kwh !== Math.max(entry.current_value - original.previous, 0) ||
+                entry.is_flagged !== (entry.current_value < original.previous) ||
+                typeof entry.note !== "string" || entry.note.length > 255 ||
+                (entry.is_flagged && !entry.note.trim()) ||
+                typeof entry.recorded_at !== "string" ||
+                !Number.isFinite(Date.parse(entry.recorded_at)) ||
+                entry.sync_status !== "pending" || entry.sync_attempted !== false ||
+                seenIds.has(entry.id) || seenUuids.has(entry.client_uuid)) {
+                throw new Error("An offline reading does not match the live assigned route. Nothing imported.");
+            }
+            seenIds.add(entry.id);
+            seenUuids.add(entry.client_uuid);
+            return {
+                id: entry.id,
+                reader_id: entry.reader_id,
+                client_uuid: entry.client_uuid,
+                subscriber_id: entry.subscriber_id,
+                period: entry.period,
+                previous_value: entry.previous_value,
+                current_value: entry.current_value,
+                consumption_kwh: entry.consumption_kwh,
+                is_flagged: entry.is_flagged,
+                note: entry.note,
+                recorded_at: entry.recorded_at,
+                sync_status: "pending",
+                sync_attempted: false,
+                sync_error: null
+            };
+        });
+    }
+
+    async function addOfflineImportsAtomically(entries) {
+        if (!entries.length) return;
+        if (!secureLocalSession) throw new Error("Unlock protected local storage first.");
+        await ReaderSecureLocal.addBatch(database, secureLocalSession, entries);
+    }
+
+    async function importOfflineEntries(event) {
+        event.preventDefault();
+        const button = element("offline-import-button");
+        const phraseField = element("offline-import-phrase");
+        const message = element("offline-import-message");
+        const passphrase = phraseField.value;
+        phraseField.value = "";
+        if (!navigator.onLine || !database || !authenticatedReaderId || syncInProgress) {
+            message.textContent = "Reconnect and load your assigned route before importing.";
+            return;
+        }
+        button.disabled = true;
+        try {
+            const record = await ReaderVault.get(authenticatedReaderId);
+            if (!record) {
+                throw new Error("No protected offline route found for this Reader.");
+            }
+            const session = await ReaderVault.openSession(passphrase, record);
+            const entries = await ReaderVault.readOfflineEntries(session);
+            if (!entries.length) {
+                message.textContent = "No new offline recordings found. Nothing was changed.";
+                return;
+            }
+            const response = await fetch("/api/reader/route", {
+                credentials: "same-origin", cache: "no-store",
+                headers: { "Accept": "application/json" }
+            });
+            if (!response.ok) {
+                throw new Error("Your assigned route could not be reverified. Sign in and retry.");
+            }
+            const verified = verifyOfflineImport(session, entries, await response.json());
+            const newEntries = [];
+            let alreadyImported = 0;
+            for (const reading of verified) {
+                const existing = getReading(reading.subscriber_id);
+                if (existing) {
+                    if (!importedReadingMatches(existing, reading)) {
+                        throw new Error("This subscriber already has a different local reading. No changes made.");
+                    }
+                    alreadyImported++;
+                } else {
+                    newEntries.push(reading);
+                }
+            }
+            await addOfflineImportsAtomically(newEntries);
+            for (const reading of newEntries) savedReadings.set(reading.id, reading);
+            updateProgress();
+            renderSubscribers();
+            renderPending();
+            message.textContent = `${newEntries.length} reading(s) imported into Pending sync. ` +
+                `${alreadyImported} already imported. Encrypted originals retained. ` +
+                "Open Pending sync to review, then choose Sync yourself.";
+        } catch (error) {
+            console.error("Secure offline import stopped:", error);
+            message.textContent = error?.message || "Import stopped. Encrypted copies retained.";
+        } finally {
+            phraseField.value = "";
+            button.disabled = false;
+        }
+    }
+
+    async function renewSecureOffline(event) {
+        event.preventDefault();
+        const button = element("offline-renew-button");
+        const phrase = element("offline-renew-phrase");
+        const message = element("offline-renew-message");
+        const passphrase = phrase.value;
+        phrase.value = "";
+        if (!navigator.onLine || !database || !authenticatedReaderId || syncInProgress) {
+            message.textContent = "Reconnect and load your Reader route before renewal.";
+            return;
+        }
+        button.disabled = true;
+        try {
+            const renewed = await ReaderVault.renew(passphrase, {
+                reader_id: authenticatedReaderId,
+                route_name: assignedRouteName,
+                period,
+                subscribers: subscribers.map(item => ({ ...item })),
+                readings: Array.from(savedReadings.values()).map(item => ({ ...item }))
+            });
+            const until = new Date(renewed.created_at + 7 * 24 * 60 * 60 * 1000);
+            message.textContent = `Offline access renewed until ${until.toLocaleString()}. ` +
+                "Existing encrypted readings were not changed.";
+        } catch (error) {
+            message.textContent = error?.message || "Offline renewal stopped. Existing readings were not changed.";
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function refreshSecureOfflineSetup() {
+        const status = element("offline-setup-message");
+        const form = element("offline-setup-form");
+        const importArea = element("offline-import-area");
+        const renewArea = element("offline-renew-area");
+        if (!authenticatedReaderId || !window.ReaderVault?.supported()) {
+            status.textContent = "Secure offline access is unavailable until the route is loaded.";
+            form.classList.add("hidden");
+            importArea.classList.add("hidden");
+            renewArea.classList.add("hidden");
+            return;
+        }
+        try {
+            const exists = !!(await ReaderVault.get(authenticatedReaderId));
+            form.classList.toggle("hidden", exists);
+            importArea.classList.toggle("hidden", !exists);
+            renewArea.classList.toggle("hidden", !exists);
+            status.textContent = exists
+                ? "Secure offline review is set up. Go offline and reopen /reader to test it."
+                : "Not configured on this device. Choose a strong offline passphrase.";
+        } catch (error) {
+            status.textContent = "Could not verify secure offline storage. No changes were made.";
+            form.classList.add("hidden");
+            importArea.classList.add("hidden");
+            renewArea.classList.add("hidden");
+        }
+    }
+
+    async function enableSecureOffline(event) {
+        event.preventDefault();
+        const button = element("offline-enable-button");
+        const status = element("offline-setup-message");
+        const phrase = element("offline-phrase");
+        const confirm = element("offline-phrase-confirm");
+        if (!authenticatedReaderId || !assignedRouteName || !period || !database) {
+            status.textContent = "Load your assigned route while online before setting up offline review.";
+            return;
+        }
+        if (phrase.value !== confirm.value) {
+            status.textContent = "The two passphrases do not match.";
+            return;
+        }
+        button.disabled = true;
+        try {
+            await ReaderVault.create(phrase.value, {
+                reader_id: authenticatedReaderId,
+                route_name: assignedRouteName,
+                period,
+                subscribers: subscribers.map(item => ({ ...item })),
+                readings: Array.from(savedReadings.values()).map(item => ({ ...item }))
+            });
+            await refreshSecureOfflineSetup();
+            status.textContent = "Offline route copy encrypted and saved. Reopen /reader offline to unlock it.";
+        } catch (error) {
+            status.textContent = error.message || "Offline setup failed. Existing readings were not changed.";
+        } finally {
+            phrase.value = "";
+            confirm.value = "";
+            button.disabled = false;
+        }
+    }
+
     // service worker la teftah l page offline
 
     async function registerOfflineSupport() {
@@ -1555,7 +2279,7 @@
             !window.isSecureContext
         ) {
             indicator.textContent =
-                "Offline reopening is unavailable in this browser.";
+                "Offline reopening unavailable in this browser.";
             return;
         }
 
@@ -1563,27 +2287,21 @@
             await navigator.serviceWorker.register(
                 "/reader-sw.js",
                 {
-                    scope: "/reader"
+                    scope: "/reader",
+                    updateViaCache: "none"
                 }
             );
 
             await navigator.serviceWorker.ready;
 
-            const cache = await caches.open(
-                "ishtirak-reader-shell-v1"
-            );
-
-            const savedPage = await cache.match("/reader");
-
-            indicator.textContent = savedPage
-                ? "✓ Offline reopening prepared · Demo page cached"
-                : "Offline setup is still preparing. Refresh while online.";
+            indicator.textContent =
+                "Offline protection is installed. Set up secure offline review below to unlock your route offline.";
 
         } catch (error) {
-            console.error("Offline setup failed:", error);
+            console.error("Offline protection setup failed:", error);
 
             indicator.textContent =
-                "Offline reopening setup failed. Local reading storage still works.";
+                "Offline protection setup failed. Contact support before using offline storage.";
         }
     }
 
@@ -1593,29 +2311,115 @@
         updateConnection();
 
         try {
+            const response = await fetch("/api/reader/route", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Route unavailable (${response.status}).`);
+            }
+
+            const data = await response.json();
+
+            if (
+                !Number.isSafeInteger(data.reader_id) ||
+                data.reader_id <= 0 ||
+                typeof data.period !== "string" ||
+                !/^\d{4}-(0[1-9]|1[0-2])$/.test(data.period) ||
+                !Array.isArray(data.subscribers) ||
+                typeof data.route?.name !== "string" ||
+                !data.route.name.trim()
+            ) {
+                throw new Error("Invalid assigned route response.");
+            }
+
+            const prepared = data.subscribers.map(item => {
+                if (
+                    !Number.isSafeInteger(item.id) ||
+                    item.id <= 0 ||
+                    typeof item.name !== "string" ||
+                    !item.name.trim() ||
+                    typeof item.building !== "string" ||
+                    !item.building.trim() ||
+                    typeof item.meter !== "string" ||
+                    !item.meter.trim() ||
+                    typeof item.previous !== "string" ||
+                    !/^\d{1,7}(?:\.\d)?$/.test(item.previous)
+                ) {
+                    throw new Error("Invalid subscriber information.");
+                }
+
+                return {
+                    id: item.id,
+                    name: item.name,
+                    building: item.building,
+                    meter: item.meter,
+                    previous: Number(item.previous)
+                };
+            });
+
+            authenticatedReaderId = data.reader_id;
+            assignedRouteName = data.route.name;
+            period = data.period;
+
             database = await openDatabase();
+            subscribers.push(...prepared);
 
-            const readings = await loadReadings();
+            element("reader-eyebrow").textContent =
+                `Your workspace · ${data.route.name}`;
 
-            savedReadings = new Map(
-                readings
-                    .filter(reading => reading.period === period)
-                    .map(reading => [reading.id, reading])
-            );
+            element("route-progress-label").textContent =
+                `${data.route.name} · ${period}`;
+
+            element("subscriber-count").textContent =
+                `${subscribers.length} subscribers`;
+
+            // bala unlock ma mnefta7 l readings ba3d refresh
+            element("start-button").disabled = true;
+            element("open-pending-button").disabled = true;
+            updateConnection();
+            await displayLocalProtectionPrompt();
 
         } catch (error) {
-            console.error("Reader storage unavailable:", error);
+            console.error("Reader initialization failed:", error);
+
+            subscribers.length = 0;
+            authenticatedReaderId = null;
+            assignedRouteName = null;
+            period = null;
+            database = null;
+            secureLocalSession = null;
+            savedReadings.clear();
+            hide("reader-local-protection-screen");
 
             element("connection-status").className =
                 "connection connection-offline";
 
             element("connection-text").textContent =
-                "Local storage unavailable · Saving is disabled";
+                "Unable to load route. Reconnect and reload.";
+
+            element("subscriber-count").textContent =
+                "0 subscribers";
+
+            element("start-button").disabled = true;
+            element("open-pending-button").disabled = true;
         }
 
-        updateProgress();
-        renderSubscribers();
+        if (secureLocalSession) {
+            updateProgress();
+            renderSubscribers();
+            await refreshSecureOfflineSetup();
+        }
     }
+
+    element("reader-local-protection-form").addEventListener("submit", unlockProtectedReadings);
+    element("offline-setup-form").addEventListener("submit", enableSecureOffline);
+    element("offline-import-form").addEventListener("submit", importOfflineEntries);
+    element("offline-renew-form").addEventListener("submit", renewSecureOffline);
 
     element("subscriber-search").addEventListener(
         "input",
@@ -1637,6 +2441,7 @@
     element("open-pending-button").addEventListener("click", openPending);
     element("pending-back-button").addEventListener("click", openDashboard);
     element("preview-sync-button").addEventListener("click", previewSyncBatch);
+    element("sync-readings-button").addEventListener("click", syncPendingReadings);
 
     element("queue-filter-all").addEventListener("click", () => {
         queueFilter = "all";
@@ -1668,6 +2473,30 @@
 
     window.addEventListener("online", updateConnection);
     window.addEventListener("offline", updateConnection);
+
+    document.getElementById("reader-logout-form").addEventListener("submit", event => {
+        if (!navigator.onLine) {
+            event.preventDefault();
+            alert("Reconnect to the internet before logging out.");
+            return;
+        }
+
+        try {
+            localStorage.setItem(
+                "ishtirak:logout-event",
+                `${Date.now()}-${Math.random()}`
+            );
+        } catch (_) {}
+    });
+
+    window.addEventListener("storage", event => {
+        if (event.key !== "ishtirak:logout-event" || !event.newValue) {
+            return;
+        }
+
+        document.documentElement.style.visibility = "hidden";
+        window.location.replace("/login");
+    });
 
     initialize();
 

@@ -2,186 +2,214 @@
 
 namespace Tests\Feature\Reader;
 
-use App\Http\Controllers\Api\Reader\ReadingSyncController;
-use Illuminate\Auth\GenericUser;
-use Illuminate\Support\Facades\Route;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ReadingSyncControllerTest extends TestCase
 {
-    private string $testUrl = '/__test/reader/readings/sync';
+    use RefreshDatabase;
 
     private string $apiUrl = '/api/reader/readings/sync';
 
-    protected function setUp(): void
+    private function loginAsReader(): User
     {
-        parent::setUp();
+        Role::findOrCreate('reader', 'web');
 
-        // route temporary bas lal test
-        // mesh l real API
-        Route::post(
-            $this->testUrl,
-            ReadingSyncController::class
-        );
+        $reader = User::factory()->create([
+            'is_active' => true,
+        ]);
+
+        $reader->assignRole('reader');
+        $this->actingAs($reader);
+
+        return $reader;
     }
 
-    private function validReading(): array
+    private function createPeriod(string $status = 'open'): void
     {
+        DB::table('billing_periods')->insert([
+            'period' => '2026-12',
+            'kwh_price' => '0.2500',
+            'status' => $status,
+        ]);
+    }
+
+    private function createSubscriber(
+        User $reader,
+        string $routeName = 'Test Route'
+    ): int {
+        $routeId = DB::table('reading_routes')->insertGetId([
+            'name' => $routeName,
+            'reader_id' => $reader->id,
+        ]);
+
+        return DB::table('subscribers')->insertGetId([
+            'route_id' => $routeId,
+            'full_name' => 'Test Subscriber',
+            'building' => 'Block A',
+            'billing_type' => 'metered',
+            'amperage' => 10,
+            'meter_number' => 'M-' . $routeId,
+            'initial_reading' => '1200.0',
+        ]);
+    }
+
+    private function reading(
+        int $subscriberId,
+        string $uuid = '123e4567-e89b-42d3-a456-426614174000'
+    ): array {
         return [
-            'client_uuid' => '123e4567-e89b-42d3-a456-426614174000',
-            'subscriber_id' => 1,
+            'client_uuid' => $uuid,
+            'subscriber_id' => $subscriberId,
             'current_value' => '1320.0',
             'note' => null,
-            'recorded_at' => '2026-11-22T20:00:00Z',
+            'recorded_at' => '2026-12-04T10:00:00Z',
         ];
     }
 
-    private function validBatch(): array
+    private function batch(array $readings): array
     {
         return [
-            'period' => '2026-11',
-            'readings' => [
-                $this->validReading(),
-            ],
+            'period' => '2026-12',
+            'readings' => $readings,
         ];
     }
 
-    private function authenticateTestUser(): void
+    public function test_guest_cannot_sync(): void
     {
-        // fake user bel memory, mesh account 7a2i2i
-        $this->actingAs(new GenericUser([
-            'id' => 999,
-            'name' => 'Test Reader',
-            'email' => 'reader@example.test',
-        ]));
+        $this->postJson(
+            $this->apiUrl,
+            $this->batch([$this->reading(1)])
+        )->assertStatus(401);
     }
 
-    public function test_valid_batch_is_not_falsely_reported_as_synced(): void
+    public function test_non_reader_cannot_sync(): void
     {
-        $this->authenticateTestUser();
+        Role::findOrCreate('office_staff', 'web');
 
-        $response = $this->postJson(
-            $this->testUrl,
-            $this->validBatch()
-        );
-
-        $response->assertStatus(503);
-
-        $response->assertJson([
-            'code' => 'SYNC_NOT_READY',
-            'retryable' => true,
+        $user = User::factory()->create([
+            'is_active' => true,
         ]);
 
-        $this->assertNotEquals(
-            'success',
-            $response->json('code')
-        );
+        $user->assignRole('office_staff');
+
+        $this->actingAs($user)->postJson(
+            $this->apiUrl,
+            $this->batch([$this->reading(1)])
+        )->assertStatus(403);
     }
 
-    public function test_unauthenticated_request_is_forbidden(): void
+    public function test_valid_reading_is_saved(): void
     {
-        // hal test route bala auth middleware
-        // l FormRequest lezim yrefod guest
+        $reader = $this->loginAsReader();
+        $this->createPeriod();
+        $subscriberId = $this->createSubscriber($reader);
+
         $response = $this->postJson(
-            $this->testUrl,
-            $this->validBatch()
+            $this->apiUrl,
+            $this->batch([$this->reading($subscriberId)])
         );
 
-        $response->assertStatus(403);
+        $response->assertOk();
+        $response->assertJsonPath('status', 'completed');
+        $response->assertJsonPath('created', 1);
+        $response->assertJsonPath('results.0.status', 'created');
+
+        $this->assertDatabaseHas('readings', [
+            'subscriber_id' => $subscriberId,
+            'reader_id' => $reader->id,
+            'current_value' => '1320.0',
+            'consumption_kwh' => '120.0',
+        ]);
     }
 
-    public function test_invalid_reading_is_rejected(): void
+    public function test_retry_does_not_duplicate_reading(): void
     {
-        $this->authenticateTestUser();
+        $reader = $this->loginAsReader();
+        $this->createPeriod();
+        $subscriberId = $this->createSubscriber($reader);
 
-        $reading = $this->validReading();
+        $payload = $this->batch([
+            $this->reading($subscriberId),
+        ]);
+
+        $this->postJson($this->apiUrl, $payload)
+            ->assertJsonPath('created', 1);
+
+        $this->postJson($this->apiUrl, $payload)
+            ->assertOk()
+            ->assertJsonPath('duplicates', 1)
+            ->assertJsonPath('results.0.code', 'ALREADY_RECEIVED');
+
+        $this->assertSame(1, DB::table('readings')->count());
+    }
+
+    public function test_reader_cannot_sync_another_readers_subscriber(): void
+    {
+        $reader = $this->loginAsReader();
+        $this->createPeriod();
+
+        $otherReader = User::factory()->create([
+            'is_active' => true,
+        ]);
+
+        $subscriberId = $this->createSubscriber(
+            $otherReader,
+            'Other Route'
+        );
+
+        $this->postJson(
+            $this->apiUrl,
+            $this->batch([$this->reading($subscriberId)])
+        )->assertOk()
+            ->assertJsonPath('rejected', 1)
+            ->assertJsonPath(
+                'results.0.code',
+                'READER_ACCESS_DENIED'
+            );
+
+        $this->assertSame(0, DB::table('readings')->count());
+    }
+
+    public function test_invalid_value_is_rejected(): void
+    {
+        $reader = $this->loginAsReader();
+        $this->createPeriod();
+        $subscriberId = $this->createSubscriber($reader);
+
+        $reading = $this->reading($subscriberId);
         $reading['current_value'] = -10;
 
-        $response = $this->postJson($this->testUrl, [
-            'period' => '2026-11',
-            'readings' => [$reading],
-        ]);
-
-        $response->assertStatus(422);
-
-        $response->assertJsonValidationErrors([
-            'readings.0.current_value',
-        ]);
-    }
-
-    public function test_batch_over_50_readings_is_rejected(): void
-    {
-        $this->authenticateTestUser();
-
-        $response = $this->postJson($this->testUrl, [
-            'period' => '2026-11',
-            'readings' => array_fill(
-                0,
-                51,
-                $this->validReading()
-            ),
-        ]);
-
-        $response->assertStatus(422);
-
-        $response->assertJsonValidationErrors([
-            'readings',
-        ]);
-    }
-
-    public function test_missing_readings_are_rejected(): void
-    {
-        $this->authenticateTestUser();
-
-        $response = $this->postJson(
-            $this->testUrl,
-            [
-                'period' => '2026-11',
-            ]
-        );
-
-        $response->assertStatus(422);
-
-        $response->assertJsonValidationErrors([
-            'readings',
-        ]);
-    }
-
-    // hon mnjarrib l real API endpoint
-
-    public function test_real_api_rejects_unauthenticated_requests(): void
-    {
-        $response = $this->postJson(
+        $this->postJson(
             $this->apiUrl,
-            $this->validBatch()
-        );
+            $this->batch([$reading])
+        )->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'readings.0.current_value',
+            ]);
 
-        $response->assertStatus(401);
-
-        $response->assertJson([
-            'message' => 'Unauthenticated.',
-        ]);
+        $this->assertSame(0, DB::table('readings')->count());
     }
 
-    public function test_real_api_stays_disabled_for_authenticated_users(): void
+    public function test_closed_period_rejects_new_reading(): void
     {
-        $this->authenticateTestUser();
+        $reader = $this->loginAsReader();
+        $this->createPeriod('billed');
+        $subscriberId = $this->createSubscriber($reader);
 
-        $response = $this->postJson(
+        $this->postJson(
             $this->apiUrl,
-            $this->validBatch()
-        );
+            $this->batch([$this->reading($subscriberId)])
+        )->assertOk()
+            ->assertJsonPath('rejected', 1)
+            ->assertJsonPath(
+                'results.0.code',
+                'PERIOD_BILLED'
+            );
 
-        $response->assertStatus(503);
-
-        $response->assertJson([
-            'code' => 'SYNC_NOT_READY',
-            'retryable' => true,
-        ]);
-
-        $this->assertSame(
-            'SYNC_NOT_READY',
-            $response->json('code')
-        );
+        $this->assertSame(0, DB::table('readings')->count());
     }
 }
