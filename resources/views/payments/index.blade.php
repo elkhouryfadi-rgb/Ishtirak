@@ -72,11 +72,10 @@
           <td><x-chip :status="$b->pay_status" :label="$b->pay_status_label" /></td>
           <td style="white-space:nowrap">
             @if($b->left > 0.005)
-              @hasanyrole('owner|collector')
-                <a class="btn sm primary" href="{{ route('payments.create', ['subscriber' => $b->subscriber_id]) }}">Record payment</a>
-              <a class="btn sm primary" href="{{ route('payments.create', $b) }}">Record</a>
-                Send
-              </a>
+              @hasanyrole('owner|office_staff|collector')
+                <a class="btn sm primary" href="{{ route('payments.create', $b) }}">Record</a>
+              @endhasanyrole
+              <a class="btn sm ghost" href="{{ $b->whatsapp_url }}" target="_blank" rel="noopener" title="Send the pay link on WhatsApp">Send</a>
             @endif
             <a class="btn sm ghost" href="{{ $b->public_url }}" target="_blank" rel="noopener" title="Open what the subscriber sees">Preview</a>
             <button type="button" class="btn sm ghost" data-copy="{{ $b->public_url }}">Copy link</button>
