@@ -3,23 +3,24 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        foreach (['owner', 'office_staff', 'reader', 'collector'] as $name) {
+            Role::findOrCreate($name, 'web');
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! app()->environment(['local', 'testing'])) {
+            return; // roles only; real accounts are created by the owner, never with a default password
+        }
+
+        User::firstOrCreate(
+            ['email' => 'owner@ishtirak.test'],
+            ['name' => 'Demo Owner', 'password' => 'password', 'is_active' => true]
+        )->assignRole('owner');
     }
 }
