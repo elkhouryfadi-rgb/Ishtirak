@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    /*
+     | SMS for sign-up verification codes.
+     |   SMS_DRIVER=log     -> the SMS is only written to storage/logs/laravel.log (for testing)
+     |   SMS_DRIVER=twilio  -> really sent with Twilio (fill in the 3 TWILIO_ values)
+     */
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+        'twilio' => [
+            'sid' => env('TWILIO_SID'),
+            'token' => env('TWILIO_TOKEN'),
+            'from' => env('TWILIO_FROM'),
+        ],
+    ],
+
 ];

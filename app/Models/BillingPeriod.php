@@ -4,7 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class BillingPeriod extends Model
 {
@@ -48,5 +50,23 @@ class BillingPeriod extends Model
     public function rateFor(int $amperage): ?TariffRate
     {
         return $this->tariffRates->firstWhere('amperage', $amperage);
+    }
+
+    /** The user who generated the bills. */
+    public function billedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'billed_by');
+    }
+
+    /** e.g. "December 2026". */
+    public function getLabelAttribute(): string
+    {
+        return Carbon::createFromFormat('Y-m', $this->period)->format('F Y');
+    }
+
+    /** e.g. "December". */
+    public function getMonthNameAttribute(): string
+    {
+        return Carbon::createFromFormat('Y-m', $this->period)->format('F');
     }
 }
