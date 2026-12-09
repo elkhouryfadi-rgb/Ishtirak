@@ -21,10 +21,16 @@
             <span>Ishtirak</span>
         </div>
         <nav class="nav" aria-label="Main">
-            <a href="{{ url('/home') }}">Home</a>
-            <a href="{{ url('/customers') }}" class="{{ request()->is('customers*') ? 'is-active' : '' }}">Customers</a>
-            <a href="{{ url('/routes') }}" class="{{ request()->is('routes*') ? 'is-active' : '' }}">Routes</a>
-            {{-- Teammates: add your pages here, same <a> pattern. --}}
+            <a href="{{ route('home') }}" class="{{ request()->is('home') ? 'is-active' : '' }}">Home</a>
+            {{-- Same menu as the rest of the app (config/pages.php) --}}
+            @foreach (\App\Support\Navigation::items(auth()->user()) as $item)
+                <a href="{{ $item['url'] }}" class="{{ $item['active'] ? 'is-active' : '' }}">{{ $item['title'] }}</a>
+            @endforeach
+            <a href="{{ route('password.edit') }}">Change password</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="nav-logout">Log out</button>
+            </form>
         </nav>
     </aside>
 

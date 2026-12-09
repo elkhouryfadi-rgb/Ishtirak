@@ -1,18 +1,18 @@
 @php
-    $staff = ['owner', 'office_staff'];
-
-    // [label, route name, icon path, roles that see the link]
-    $nav = [
-        ['Dashboard',   'dashboard',         'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z', $staff],
-        ['Subscribers', 'subscribers.index', 'M2 21c0-4 3-6 7-6s7 2 7 6M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', $staff],
-        ['Readings',    'readings.index',    'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 8h8M8 12h5', $staff],
-        ['Billing',     'billing.index',     'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4', $staff],
-        ['Payments',    'payments.index',    'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', ['owner', 'office_staff', 'collector']],
-        ['Tariff',      'tariff',            'M12 3v3M12 18v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M4.2 16.5 6.8 15M17.2 9l2.6-1.5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', $staff],
+    // Icons by page key (config/pages.php). The links themselves come from App\Support\Navigation.
+    $icons = [
+        'dashboard' => 'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z',
+        'customers' => 'M2 21c0-4 3-6 7-6s7 2 7 6M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+        'routes'    => 'M4 19h16M6 15l4-8 4 5 4-7',
+        'readings'  => 'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 8h8M8 12h5',
+        'billing'   => 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',
+        'payments'  => 'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+        'prices'    => 'M12 3v3M12 18v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M4.2 16.5 6.8 15M17.2 9l2.6-1.5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+        'signup'    => 'M15 19c0-3-3-5-6-5s-6 2-6 5M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 8v6M16 11h6',
     ];
 
     $user = auth()->user();
-    $links = $user ? array_filter($nav, fn ($item) => $user->hasAnyRole($item[3])) : [];
+    $links = \App\Support\Navigation::items($user);
     $cycle = $cycle ?? null;
 @endphp
 <!DOCTYPE html>
@@ -36,14 +36,13 @@
         </div>
 
         <nav class="flex gap-0.5 md:flex-col">
-            @foreach ($links as [$label, $routeName, $path])
-                @php $exists = Route::has($routeName); $active = $exists && request()->routeIs($routeName); @endphp
-                <a href="{{ $exists ? route($routeName) : '#' }}"
-                   @if ($active) aria-current="page" @endif
+            @foreach ($links as $item)
+                <a href="{{ $item['url'] }}"
+                   @if ($item['active']) aria-current="page" @endif
                    class="flex items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition hover:bg-white/10
-                          {{ $active ? 'bg-white/10 text-white shadow-[inset_3px_0_0_var(--color-brand)]' : '' }} {{ $exists ? '' : 'opacity-40' }}">
-                    <svg viewBox="0 0 24 24" class="size-4 flex-none fill-none stroke-current stroke-2"><path d="{{ $path }}"/></svg>
-                    {{ $label }}
+                          {{ $item['active'] ? 'bg-white/10 text-white shadow-[inset_3px_0_0_var(--color-brand)]' : '' }}">
+                    <svg viewBox="0 0 24 24" class="size-4 flex-none fill-none stroke-current stroke-2"><path d="{{ $icons[$item['key']] ?? 'M4 12h16' }}"/></svg>
+                    {{ $item['title'] }}
                 </a>
             @endforeach
         </nav>
@@ -63,7 +62,8 @@
 
             @if ($user)
                 <div class="ml-auto flex items-center gap-3">
-                    <span class="text-sm font-semibold">{{ $user->name }}</span>
+                    <a href="{{ route('home') }}" class="text-sm font-semibold hover:underline">{{ $user->name }}</a>
+                    <a href="{{ route('password.edit') }}" class="text-sm text-slate-500 hover:underline">Password</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <x-ui.button type="submit" size="sm">Log out</x-ui.button>

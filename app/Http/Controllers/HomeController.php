@@ -16,7 +16,7 @@ class HomeController extends Controller
         $user = $request->user();
 
         $pages = collect(config('pages'))
-            ->filter(fn ($page, $key) => $user->can("page.{$key}"));
+            ->filter(fn ($page) => $user->hasAnyRole($page['roles']));
 
         return view('home', [
             'user' => $user,

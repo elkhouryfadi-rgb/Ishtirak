@@ -246,3 +246,11 @@ th.num, td.num { text-align: right; }
 .facts > div { display: flex; flex-direction: column; gap: 2px; }
 .facts dt { font-size: .78rem; font-weight: 600; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 500; }
+
+/* Log out button in the sidebar menu, styled like the links */
+.nav form { margin: 0; }
+.nav-logout {
+    width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+    font: inherit; color: inherit; padding: 8px 10px; border-radius: 8px; opacity: .8;
+}
+.nav-logout:hover { background: rgba(255, 255, 255, .08); color: #fff; opacity: 1; }

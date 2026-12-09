@@ -11,6 +11,13 @@
     <header class="topbar">
         <a href="{{ route('home') }}" class="brand">Ishtirak</a>
 
+        {{-- Same menu as the rest of the app (config/pages.php) --}}
+        <nav class="topbar-nav">
+            @foreach (\App\Support\Navigation::items(auth()->user()) as $item)
+                <a href="{{ $item['url'] }}">{{ $item['title'] }}</a>
+            @endforeach
+        </nav>
+
         <div class="topbar-user">
             <span>
                 {{ auth()->user()->name }}

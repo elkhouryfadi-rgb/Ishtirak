@@ -272,3 +272,8 @@ fieldset.choice legend { font-weight: 600; font-size: .9rem; margin-bottom: .5re
 .info { display: grid; grid-template-columns: 120px 1fr; gap: .4rem 1rem; margin: 0; }
 .info dt { color: var(--muted); }
 .info dd { margin: 0; font-weight: 500; }
+
+/* Menu in the top bar (same links as the sidebar on the other pages) */
+.topbar-nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-right: auto; margin-left: 1.5rem; }
+.topbar-nav a { color: #cbd5e1; text-decoration: none; font-size: .9rem; }
+.topbar-nav a:hover { color: #fff; }

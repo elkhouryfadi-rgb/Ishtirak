@@ -250,6 +250,11 @@ class Bill extends Model
 
     public function getPublicUrlAttribute(): string
     {
+        if (! $this->public_code) {
+            $this->public_code = Str::lower(Str::random(10));
+            $this->saveQuietly();
+        }
+
         return route('pay.show', $this->public_code);
     }
 
