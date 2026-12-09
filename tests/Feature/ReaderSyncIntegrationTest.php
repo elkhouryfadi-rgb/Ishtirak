@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 class ReaderSyncIntegrationTest extends TestCase
 {
+    use \Tests\UsesInMemorySqlite;
+
     /**
      * l tests hawn 3a SQLite temporary bas.
      */

@@ -118,7 +118,3 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name("pages.{$key}");
     }
 });
-
-Route::get('/reader', function () {
-    return view('reader.index');
-})->name('reader.index');

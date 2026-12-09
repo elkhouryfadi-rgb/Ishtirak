@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 class ReaderRouteDataIntegrationTest extends TestCase
 {
+    use \Tests\UsesInMemorySqlite;
+
     protected function setUp(): void
     {
         parent::setUp();

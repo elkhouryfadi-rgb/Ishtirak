@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 class ReaderSyncBatchIntegrationTest extends TestCase
 {
+    use \Tests\UsesInMemorySqlite;
+
     /**
      * l tests 3a SQLite temporary, ma mn2arreb 3al local MySQL.
      */

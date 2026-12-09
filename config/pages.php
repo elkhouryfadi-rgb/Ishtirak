@@ -42,7 +42,7 @@ return [
         'title' => 'Readings',
         'url' => '/reader',
         'route' => 'reader.index',
-        'roles' => ['owner', 'reader'],
+        'roles' => ['reader'],
         'custom' => true,
     ],
     'billing' => [
