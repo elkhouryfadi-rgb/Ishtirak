@@ -4,7 +4,7 @@
 @section('content')
 <div class="pagehead">
   <div>
-    <span class="eyebrow">Nov 2026 cycle</span>
+    <span class="eyebrow">{{ ($cycle ?? null) ? \Illuminate\Support\Carbon::createFromFormat("Y-m", $cycle["period"])->format("M Y") . " cycle" : "No cycle yet" }}</span>
     <h1>Payments</h1>
     <p class="muted">{{ $openCount }} open · {{ usd($toCollect) }} to collect</p>
   </div>

@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimits();
 
         // The cycle chip in the top bar: the open period, else the latest billed one.
-        View::composer(['components.layouts.app', 'layouts.payments'], function ($view) {
+        View::composer(['components.layouts.app', 'layouts.payments', 'dashboard', 'payments.*'], function ($view) {
             $open = BillingPeriod::open()->first();
             $period = $open ?? BillingPeriod::orderByDesc('period')->first();
 

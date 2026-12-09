@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="pagehead">
-  <div><span class="eyebrow">Nov 2026</span><h1>Record payment</h1><p class="muted">Choose the subscriber who is paying.</p></div>
+  <div><span class="eyebrow">{{ ($cycle ?? null) ? \Illuminate\Support\Carbon::createFromFormat("Y-m", $cycle["period"])->format("M Y") : "" }}</span><h1>Record payment</h1><p class="muted">Choose the subscriber who is paying.</p></div>
 </div>
 
 <form class="filters" method="GET" action="{{ route('payments.pick') }}">
