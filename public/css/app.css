@@ -1,0 +1,279 @@
+/* Ishtirak — shared styles for login, sign up, change password and the app shell.
+ *
+ * Team palette & rules:
+ *  - Navy #0F172A: headers, dark buttons, main text.  Yellow #F5B700: main action, logo, highlights.
+ *  - Only ONE yellow button per screen (the main action); yellow buttons always have navy text.
+ *  - Green / amber / red are for status only.
+ *  - Corners: 12px buttons & inputs, 16px cards.
+ *  - Fonts: Inter (text), Space Grotesk (headings & numbers).
+ */
+
+:root {
+    /* brand */
+    --navy: #0F172A;
+    --navy-hover: #1E293B;
+    --yellow: #F5B700;
+    --yellow-hover: #DDA500;
+    --bg: #F6F5F1;
+    --surface: #FFFFFF;
+    --muted: #475569;
+    --border: #E2E8F0;
+
+    /* status — same meaning everywhere */
+    --success-text: #15803D; --success-bg: #DCFCE7;   /* paid, approved, synced, saved */
+    --warning-text: #92400E; --warning-bg: #FEF3C7;   /* pending, offline, missing reading */
+    --danger-text: #B91C1C;  --danger-bg: #FEE2E2;    /* unpaid, overdue, rejected, error */
+    --info-text: #1D4ED8;    --info-bg: #DBEAFE;      /* notices, tips */
+
+    --radius-control: 12px;   /* buttons & inputs */
+    --radius-card: 16px;      /* cards */
+    --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 6px 20px rgba(15, 23, 42, .06);
+    --focus: 0 0 0 3px rgba(245, 183, 0, .45);
+
+    --font-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-heading: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--navy);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--navy); font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+a:hover { text-decoration-color: var(--navy); }
+
+h1, h2, h3, .brand, .num { font-family: var(--font-heading); letter-spacing: -.01em; }
+h1 { font-size: 1.6rem; font-weight: 700; margin: 0 0 .25rem; }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 1.75rem 0 .75rem; }
+.muted { color: var(--muted); }
+
+/* ---------- top bar (logged-in pages) ---------- */
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .8rem 1.5rem;
+    background: var(--navy);
+    color: #fff;
+}
+.brand { font-weight: 700; font-size: 1.2rem; color: var(--yellow); text-decoration: none; }
+.brand:hover { color: var(--yellow); }
+.topbar .brand::before {
+    content: "";
+    display: inline-block;
+    width: .7rem; height: .7rem;
+    margin-right: .5rem;
+    border-radius: 3px;
+    background: var(--yellow);
+    vertical-align: .05em;
+}
+.topbar-user { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; font-size: .92rem; }
+.topbar-user form { margin: 0; }
+.topbar a, .topbar .btn-link { color: #fff; text-decoration-color: transparent; font-weight: 500; }
+.topbar a:hover, .topbar .btn-link:hover { text-decoration-color: var(--yellow); }
+.badge {
+    display: inline-block;
+    margin-left: .35rem;
+    padding: .1rem .6rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    background: var(--yellow);
+    color: var(--navy);
+}
+
+.container { max-width: 760px; margin: 2.25rem auto; padding: 0 1.25rem; }
+
+/* ---------- cards ---------- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    padding: 1.75rem;
+}
+.card + .card { margin-top: 1.25rem; }
+
+/* centred card for login */
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background:
+        linear-gradient(180deg, var(--navy) 0, var(--navy) 38vh, var(--bg) 38vh);
+}
+.auth-card { width: 100%; max-width: 400px; }
+.auth-card .brand { display: block; text-align: center; font-size: 1.8rem; color: var(--navy); margin-bottom: .1rem; }
+.auth-card .brand::after {
+    content: "";
+    display: block;
+    width: 2.25rem; height: 4px;
+    margin: .4rem auto 0;
+    border-radius: 2px;
+    background: var(--yellow);
+}
+.auth-card .subtitle { text-align: center; color: var(--muted); margin: .5rem 0 1.5rem; }
+
+/* ---------- forms ---------- */
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .35rem; }
+.field .hint { font-size: .8rem; color: var(--muted); margin-top: .3rem; }
+.field .error { font-size: .85rem; color: var(--danger-text); margin-top: .3rem; }
+
+input[type=text], input[type=email], input[type=password], input[type=tel], select {
+    width: 100%;
+    padding: .65rem .8rem;
+    font: inherit;
+    color: var(--navy);
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+}
+input::placeholder { color: #94A3B8; }
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--navy);
+    box-shadow: var(--focus);
+}
+.field.has-error input, .field.has-error select { border-color: var(--danger-text); }
+.field.has-error input:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .2); }
+
+/* password field with the eye button (added by js/password-toggle.js) */
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 2.9rem; }
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: .4rem;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+.password-toggle:hover { color: var(--navy); background: var(--bg); }
+.password-toggle:focus-visible { outline: none; box-shadow: var(--focus); }
+.password-toggle[aria-pressed="true"] { color: var(--navy); }
+
+.check { display: flex; align-items: center; gap: .5rem; font-size: .9rem; margin-bottom: 1.25rem; }
+input[type=checkbox], input[type=radio] { accent-color: var(--navy); width: 1rem; height: 1rem; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+@media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* ---------- buttons ---------- */
+.btn {
+    display: inline-block;
+    padding: .7rem 1.25rem;
+    font: inherit;
+    font-weight: 600;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color .15s ease;
+}
+.btn:focus-visible { outline: none; box-shadow: var(--focus); }
+/* the ONE main action of a screen: yellow with navy text */
+.btn-primary { background: var(--yellow); color: var(--navy); }
+.btn-primary:hover { background: var(--yellow-hover); }
+/* any other button */
+.btn-dark { background: var(--navy); color: #fff; }
+.btn-dark:hover { background: var(--navy-hover); }
+.btn-block { width: 100%; }
+.btn-link {
+    background: none; border: none; padding: 0;
+    font: inherit; font-weight: 600; color: var(--navy); cursor: pointer;
+    text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px;
+}
+.btn-link:hover { text-decoration-color: var(--navy); }
+.btn-link:disabled { color: var(--muted); cursor: not-allowed; text-decoration-color: var(--border); }
+.btn-link.subtle { color: var(--muted); font-weight: 500; text-decoration-color: var(--border); }
+.btn-link.subtle:hover { color: var(--navy); text-decoration-color: var(--navy); }
+
+/* ---------- messages (status colours) ---------- */
+.alert { padding: .75rem 1rem; border-radius: var(--radius-control); margin-bottom: 1rem; font-size: .92rem; }
+.alert a { color: inherit; text-decoration-color: currentColor; }
+.alert-success { background: var(--success-bg); color: var(--success-text); }
+.alert-warning { background: var(--warning-bg); color: var(--warning-text); }
+.alert-error   { background: var(--danger-bg);  color: var(--danger-text); }
+.alert-info    { background: var(--info-bg);    color: var(--info-text); }
+
+/* ---------- radio choice (send code by) ---------- */
+fieldset.choice { border: none; padding: 0; margin: 0 0 1.25rem; }
+fieldset.choice legend { font-weight: 600; font-size: .9rem; margin-bottom: .5rem; padding: 0; }
+.choice-option {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .65rem .8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    margin-bottom: .5rem;
+    cursor: pointer;
+}
+.choice-option:hover { border-color: #CBD5E1; }
+.choice-option:has(input:checked) { border-color: var(--navy); box-shadow: inset 4px 0 0 var(--yellow); }
+
+/* ---------- code entry ---------- */
+.code-input {
+    font-family: var(--font-heading) !important;
+    font-size: 1.75rem !important;
+    font-weight: 600;
+    letter-spacing: .55em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.verify-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 1.25rem;
+    font-size: .9rem;
+}
+.verify-actions form { margin: 0; }
+
+/* ---------- home links ---------- */
+.page-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .9rem; }
+.page-links a {
+    display: block;
+    padding: 1.1rem 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    color: var(--navy);
+    font-family: var(--font-heading);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow);
+    transition: border-color .15s ease, transform .15s ease;
+}
+.page-links a::after { content: " →"; color: var(--muted); }
+.page-links a:hover { border-color: var(--navy); box-shadow: inset 0 -3px 0 var(--yellow), var(--shadow); }
+
+/* read-only info rows */
+.info { display: grid; grid-template-columns: 120px 1fr; gap: .4rem 1rem; margin: 0; }
+.info dt { color: var(--muted); }
+.info dd { margin: 0; font-weight: 500; }
+
+/* Menu in the top bar (same links as the sidebar on the other pages) */
+.topbar-nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-right: auto; margin-left: 1.5rem; }
+.topbar-nav a { color: #cbd5e1; text-decoration: none; font-size: .9rem; }
+.topbar-nav a:hover { color: #fff; }
