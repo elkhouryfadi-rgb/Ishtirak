@@ -73,10 +73,5 @@ return [
         'roles' => ['owner'],
         'custom' => true,
     ],
-    'my-routes' => [
-        'title' => 'My routes',
-        'url' => '/my-routes',
-        'route' => 'pages.my-routes',
-        'roles' => ['collector'],
-    ],
+    
 ];

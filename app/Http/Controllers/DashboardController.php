@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Bill;
 use App\Models\Payment;
 use App\Models\PaymentSubmission;
+use App\Models\BillingPeriod;
 
 class DashboardController extends Controller
 {
     public function index()
     {
         $bills     = Bill::with(['subscriber.route', 'payments'])->get();
+         // The open billing month, or the latest one if none is open
+        $period = BillingPeriod::open()->first()
+            ?? BillingPeriod::orderByDesc('period')->first();
         $confirmed = Payment::confirmed()->get();
         $pending   = PaymentSubmission::pending()->get();
 
@@ -24,7 +28,8 @@ class DashboardController extends Controller
             ['label' => 'Collected',   'value' => usd($collected),   'note' => ($billed > 0 ? round($collected / $billed * 100) : 0) . '% of billed'],
             ['label' => 'Outstanding', 'value' => usd($outstanding), 'note' => $openBills . ' open · ' . lbp($outstanding)],
             ['label' => 'To confirm',  'value' => $pending->count(), 'note' => $pending->count() ? usd($pending->sum('amount')) . ' in Whish / OMT' : 'nothing waiting'],
-        ];
+                        'periodLabel'  => $period?->label,
+            ];
 
        
         $byMethod = collect(Payment::METHODS)->map(function ($label, $key) use ($confirmed, $collected) {
