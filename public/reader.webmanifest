@@ -1,0 +1,28 @@
+
+{
+  "id": "/reader",
+  "name": "Ishtirak Mobile Reader",
+  "short_name": "Ishtirak",
+  "description": "Offline meter reading for generator operators.",
+  "start_url": "/reader",
+  "scope": "/reader",
+  "display": "standalone",
+  "background_color": "#f2f3f6",
+  "theme_color": "#161b25",
+  "lang": "en",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/reader-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/reader-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
