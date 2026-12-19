@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="pagehead">
-  <div><span class="eyebrow">Overview · {{ $periodLabel ?? 'No billing month yet' }}</span><h1>Hello, {{ auth()->user()->name }}</h1></div>
+ <div><span class="eyebrow">Overview · {{ $periodLabel ?? 'No billing month yet' }}</span><h1>Hello, {{ auth()->user()->name }}</h1></div>
   <div class="row">
     <a class="btn" href="{{ route('payments.index') }}">Payments</a>
     <a class="btn primary" href="{{ route('payments.pick') }}">+ Record payment</a>
