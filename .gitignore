@@ -31,3 +31,6 @@ Thumbs.db
 *.xlsx
 *.zip
 auth.json
+/test-results/
+/playwright-report/
+/tests/e2e/.auth/

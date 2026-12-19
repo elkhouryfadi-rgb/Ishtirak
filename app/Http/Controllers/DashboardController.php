@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bill;
+use App\Models\BillingPeriod;
 use App\Models\Payment;
 use App\Models\PaymentSubmission;
 
@@ -13,6 +14,10 @@ class DashboardController extends Controller
         $bills     = Bill::with(['subscriber.route', 'payments'])->get();
         $confirmed = Payment::confirmed()->get();
         $pending   = PaymentSubmission::pending()->get();
+
+        // The open billing month, or the latest one if none is open
+        $period = BillingPeriod::open()->first()
+            ?? BillingPeriod::orderByDesc('period')->first();
 
         $billed      = $bills->sum('total');
         $collected   = $bills->sum(fn ($b) => min($b->paid, $b->total));
@@ -26,7 +31,6 @@ class DashboardController extends Controller
             ['label' => 'To confirm',  'value' => $pending->count(), 'note' => $pending->count() ? usd($pending->sum('amount')) . ' in Whish / OMT' : 'nothing waiting'],
         ];
 
-       
         $byMethod = collect(Payment::METHODS)->map(function ($label, $key) use ($confirmed, $collected) {
             $sum = $confirmed->where('method', $key)->sum('amount');
             return [
@@ -38,7 +42,6 @@ class DashboardController extends Controller
             ];
         })->values();
 
-    
         $byRoute = $bills->groupBy(fn ($b) => $b->subscriber->route_label)->map(function ($group, $route) {
             $due = $group->sum('total');
             $got = $group->sum(fn ($b) => min($b->paid, $b->total));
@@ -49,6 +52,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'kpis'         => $kpis,
+            'periodLabel'  => $period?->label,
             'byMethod'     => $byMethod,
             'byRoute'      => $byRoute,
             'recent'       => $recent,
